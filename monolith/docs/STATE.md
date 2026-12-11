@@ -164,3 +164,12 @@ works (about 9 minutes cold, 2 warm). The env PATH still lists
 - Local only, personal use, no telemetry (ADR 0003, 0002).
 - applicationId `dev.monolith_v2.strap` is final once installed.
 - Personal key committed; rotate before sharing the APK (ADR 0005).
+
+## Release and dev workflow (PR from `claude/project-thread-0hvlfn`)
+
+- `monolith-release.yml`: tag `vX.Y.Z[-rcN]` on `main` publishes
+  `monolith-<ver>-arm64.apk` to a GitHub Release once CI is green on that
+  commit; Obtainium tracks it. How-to and the exact branch protection for
+  `main`: `monolith/docs/RELEASE.md`. Branch protection is not applied yet:
+  this session's GitHub proxy refuses the protection API, so Addy applies it.
+- `make soak-pull` / `soak-pull.ps1`: Gate 4 morning pull on the PC.
