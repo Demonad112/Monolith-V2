@@ -8,7 +8,7 @@ Addy confirms it on the phone.
 - [x] `bootstrap.sh` run and committed
 - [x] Edge imported with full history (`sync-upstream.sh --initial`)
 - [x] Guards, analyze and smoke tests pass locally
-- [ ] PR merged with a merge commit; CI green incl. full upstream suite
+- [ ] PR merged with a merge commit; CI green incl. full upstream suite (merged 2026-12-11 as `65ec4d2`; CI not run yet, see STATE.md)
 - [ ] Release keystore and repo secrets created (Addy)
 
 ## Phase 1. Flavour and first install (N1 minimum)

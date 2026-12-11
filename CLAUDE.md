@@ -10,6 +10,8 @@ full history; our work is a thin overlay plus a few marked hooks into edge
 files. Upstream path: OpenStrap/edge → github.com/Demonad112/Edge (fork) → this repo.
 
 - Plan: `monolith/docs/PLAN.md`. Progress: `monolith/docs/STATUS.md` (tick it in every PR).
+- Where things stand and what's next: `monolith/docs/STATE.md` (update it in every PR).
+  Next-session prompt: `monolith/docs/HANDOFF.md`.
 - Spec: `monolith/docs/SPEC.md`. Decisions: `monolith/docs/adr/`.
 - Edge's own reviewer guide: `AGENTS.md`. Read it before touching BLE, DB, compute or notifications.
 
