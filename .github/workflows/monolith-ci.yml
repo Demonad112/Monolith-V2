@@ -2,8 +2,7 @@
 # Monolith CI. Replaces edge's test.yml/build.yml/soak.yml (removed by
 # monolith/scripts/sync-upstream.sh). Fast checks on every push and PR; edge's
 # full 6-shard suite (about 75 runner-minutes) only where it earns its cost:
-# upstream-sync PRs, a weekly run, and on demand. On a private repo every
-# minute counts against the account's Actions allowance.
+# upstream-sync PRs, a weekly run, and on demand.
 name: monolith-ci
 
 on:
@@ -135,41 +134,17 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Release-signed with YOUR key when the secrets exist (main pushes), so the
-      # artifact installs over the previous build. Without them (PRs) it builds a
-      # debug APK for verification only: a CI debug key changes per run, and
-      # installing it over a release build would need an uninstall (data loss).
-      - name: Decode release keystore
-        id: sign
-        env:
-          KS_B64: ${{ secrets.MONOLITH_KEYSTORE_B64 }}
+      # Release build, signed with the committed personal key (ADR 0005), on
+      # every run: the artifact from any push or PR installs over the last one.
+      - name: Build release APK
         run: |
-          if [ -n "$KS_B64" ] && [ "${{ github.event_name }}" = push ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/monolith.jks"
-            echo "path=$RUNNER_TEMP/monolith.jks" >> "$GITHUB_OUTPUT"
-            echo "mode=release" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=debug" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Build APK (${{ steps.sign.outputs.mode }})
-        env:
-          ANDROID_KEYSTORE_PATH: ${{ steps.sign.outputs.path }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ "${{ steps.sign.outputs.mode }}" = release ]; then
-            flutter build apk --flavor "$FLAVOR" --release --target-platform android-arm64
-          else
-            unset ANDROID_KEYSTORE_PATH
-            flutter build apk --flavor "$FLAVOR" --debug --target-platform android-arm64
-          fi
+          flutter build apk --flavor "$FLAVOR" --release --target-platform android-arm64
           ls -l build/app/outputs/flutter-apk/
       - name: Permission and Firebase report
         run: bash monolith/scripts/apk-report.sh build/app/outputs/flutter-apk/*.apk | tee apk-report.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: monolith-${{ steps.sign.outputs.mode }}-${{ github.sha }}
+          name: monolith-release-${{ github.sha }}
           path: |
             build/app/outputs/flutter-apk/*.apk
             apk-report.txt

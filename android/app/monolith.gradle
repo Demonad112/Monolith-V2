@@ -6,7 +6,23 @@
 //
 // Never change applicationId after the first install: edge sets
 // allowBackup=false, so a new id is a new app with an empty database.
+//
+// Signing (ADR 0005): one personal key, committed on purpose, for debug,
+// profile and release, so every APK from any machine or CI run has the same
+// signature and installs over the last one. This file is applied after edge's
+// buildTypes block, so it replaces edge's key.properties / debug fallback.
+// If the APK is ever shared, rotate to a private key first.
 android {
+    signingConfigs {
+        monolith {
+            storeFile file("monolith-personal.jks")
+            storePassword "monolith-personal"   // not a secret: see ADR 0005
+            keyAlias "monolith"
+            keyPassword "monolith-personal"
+        }
+    }
+    buildTypes.configureEach { it.signingConfig = signingConfigs.monolith }
+
     flavorDimensions.add("brand")
     productFlavors {
         monolith {
