@@ -43,6 +43,22 @@ class MonolithChannels {
   static Future<int?> lastSyncCompleteMs() =>
       channel.invokeMethod<int>('lastSyncCompleteMs');
 
+  /// N5: raw background facts from Kotlin (`sdk`, `manufacturer`,
+  /// `standbyBucket`, `associations`, `notificationsEnabled`); each value is
+  /// null when the OS can't report it.
+  static Future<Map<String, Object?>> backgroundState() async =>
+      (await channel.invokeMapMethod<String, Object?>('backgroundState')) ??
+      const {};
+
+  /// N5: opens a settings page for this app ("app", "notifications",
+  /// "batteryList"). Returns the page that opened, or "none".
+  static Future<String?> openSettings(String target) =>
+      channel.invokeMethod<String>('openSettings', {'target': target});
+
+  /// N5: UTC epoch ms of recent SYNC_COMPLETE broadcasts, oldest first.
+  static Future<List<int>> drainHistoryMs() async =>
+      (await channel.invokeListMethod<int>('drainHistoryMs')) ?? const [];
+
   /// N6: whether the Tasker action is switched on (its components enabled).
   static Future<bool> taskerFeedEnabled() async =>
       await channel.invokeMethod<bool>('taskerFeedEnabled') ?? false;

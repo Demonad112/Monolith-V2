@@ -6,6 +6,8 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'background/models.dart';
+
 /// A firmware build change on the strap (N9).
 @immutable
 class FirmwareChange {
@@ -25,6 +27,8 @@ class MonolithStatus extends ChangeNotifier {
   bool _whoopInstalled = false;
   List<String> _exportAtRisk = const [];
   String? _exportError;
+  List<BackgroundCheck> _backgroundChecks = const [];
+  DrainInfo _drain = const DrainInfo();
 
   /// An unacknowledged firmware change, or null.
   FirmwareChange? get firmwareChange => _firmwareChange;
@@ -39,7 +43,19 @@ class MonolithStatus extends ChangeNotifier {
   /// The last automatic export failure, or null after a success.
   String? get exportError => _exportError;
 
+  /// N5: One UI background checks, display order. Empty until the first run.
+  List<BackgroundCheck> get backgroundChecks => _backgroundChecks;
+
+  /// N5: the checks that will cost overnight data.
+  List<BackgroundCheck> get failingChecks =>
+      _backgroundChecks.where((c) => c.failing).toList();
+
+  /// N5: last drain and longest gap; fields null until known.
+  DrainInfo get drain => _drain;
+
   bool get hasWarnings =>
+      _drain.stale ||
+      failingChecks.isNotEmpty ||
       _firmwareChange != null ||
       _whoopInstalled ||
       _exportAtRisk.isNotEmpty ||
@@ -69,8 +85,22 @@ class MonolithStatus extends ChangeNotifier {
     notifyListeners();
   }
 
+  set backgroundChecks(List<BackgroundCheck> v) {
+    if (listEquals(v, _backgroundChecks)) return;
+    _backgroundChecks = List.unmodifiable(v);
+    notifyListeners();
+  }
+
+  set drain(DrainInfo v) {
+    if (v == _drain) return;
+    _drain = v;
+    notifyListeners();
+  }
+
   @visibleForTesting
   void debugReset() {
+    _backgroundChecks = const [];
+    _drain = const DrainInfo();
     _firmwareChange = null;
     _whoopInstalled = false;
     _exportAtRisk = const [];

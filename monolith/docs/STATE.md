@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 3 merged via PR #8; Phase 4 in progress in a parallel thread; Phase 5 Tasker/KWGT in its own PR; Gates 3 and 5 pending with Addy). Tick-box progress lives in
+Last updated 2026-12-11 (Phases 3 and 4 merged via PRs #8 and #9; Phase 5 Tasker/KWGT in PR #10; Gates 3 to 5 device checklists pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -87,6 +87,34 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 - New hooks: `ble_engine.dart`, `EdgeApplication.kt`; extra lines in
   `home_screen.dart`, `settings.dart`. All allowlisted.
 
+## Phase 4 (N5, One UI background)
+
+- `lib/monolith/background/background_checks.dart`: battery optimisation and
+  background restriction from edge's `AndroidBackground` (not duplicated);
+  standby bucket, companion association count and notifications from
+  `MonolithBackground.kt` through `monolith/native`. Bucket <=30 ok, 40 warn,
+  >=45 fail. An OS answer of "don't know" is `unknown`, never a failure.
+  Samsung's Sleeping / Deep sleeping lists have no API: a `manual` row on
+  Samsung says where to look. Every failing row has a fix: edge's battery
+  dialog, App info (`ACTION_APPLICATION_DETAILS_SETTINGS`, where One UI keeps
+  Battery > Unrestricted), notification settings, or edge's CDM association.
+  No guessed Samsung component names (PLAN: verify on device first).
+- `drain_watch.dart`: a drain is edge's SYNC_COMPLETE (complete offloads
+  only). The Kotlin receiver now also keeps the last 400 drain times
+  (`drain_history_ms` prefs). Stale = paired and last drain > 6 h; banner on
+  Today plus one notification per stall (key `monolith:drain_stale:<last ms>`
+  through `NotificationCenter.emit`; quiet hours don't spend it). Edge's own
+  `checkSyncStaleness` (record frontier, 12 h quiet / 48 h notify) is left as
+  is: ours is the tighter overnight check keyed on drains, so an off-wrist
+  strap that drains with nothing new isn't a stall.
+- Longest gap in the last 24 h ignores time before the first recorded drain
+  (unknown, not counted); no drains shows "—".
+- Runs at app open and resume, hourly, and after each SYNC_COMPLETE
+  (`daily.dart`). Settings > Monolith has a "Background sync" group.
+- No new hooks. Kotlin logic is thin (OS reads, prefs list), so no JVM tests;
+  the decisions are in Dart and tested (`background_checks_test`,
+  `drain_watch_test`).
+
 ## Phase 5 (Tasker/KWGT, N6, branch `claude/project-thread-0j8cl5`)
 
 - Tasker action "Monolith: get metrics", hand-rolled on the Locale/Tasker plugin
@@ -132,12 +160,11 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 
 ## Next, in order
 
-1. **Claude Code, Phase 4** (prompt in HANDOFF.md): One UI background checks
-   (N5), last-drain warning reusing edge's detectors, soak log template.
-   Device gates don't stop the work: write the checklist, merge on green,
-   carry on.
-2. **Addy, device:** Gates 1 and 2 (checklist in the Phase 2 PR) and Gate 3
-   (checklist in PR #8), with the signed release APK from `main`'s CI artifact.
+1. **Claude Code, Phase 5** (prompt in HANDOFF.md): Tasker plugin (N6) and
+   KWGT doc. Device gates don't stop the work.
+2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8) and Gate 4,
+   the 7-night soak (checklist in the Phase 4 PR, log in `SOAK_LOG.md`), with
+   the signed release APK from `main`'s CI artifact.
 
 ## Build environment (cloud)
 
