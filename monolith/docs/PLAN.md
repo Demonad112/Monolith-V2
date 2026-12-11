@@ -294,9 +294,9 @@ opens. Checks show green on the settings screen.
 
 ## Phase 5. Tasker and KWGT feed (N6)
 
-- A Tasker action plugin, "Monolith: get metrics", built with joaomgcd's Tasker
-  Plugin Library (check the current version on Maven Central when adding it;
-  declare it in `monolith.gradle`). Output variables `%mono_recovery`,
+- A Tasker action plugin, "Monolith: get metrics", on the plain Locale/Tasker
+  plugin protocol (ADR 0006: the plugin library would add an always-exported
+  foreground service and a permission). Output variables `%mono_recovery`,
   `%mono_strain`, `%mono_sleep_hours`, `%mono_rmssd`, `%mono_rhr`,
   `%mono_strap_battery`, `%mono_last_sync`, `%mono_last_sync_age_min`, each with
   `_status` (`ok` or `absent`) and `_reason`. Absent is an empty value plus a

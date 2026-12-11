@@ -6,6 +6,7 @@
 #   bash monolith/scripts/sync-upstream.sh --initial   # Phase 0: first import
 #   bash monolith/scripts/sync-upstream.sh             # routine monthly sync
 #   bash monolith/scripts/sync-upstream.sh --finish    # after resolving conflicts by hand
+#   bash monolith/scripts/sync-upstream.sh --dry-run   # merge in a throwaway worktree, report, discard
 #
 # Options: --url <git url> (default: monolith/UPSTREAM url), --ref <branch> (default main),
 #          --no-branch (merge on the current branch instead of upstream-sync/<date>-<sha>).
@@ -22,6 +23,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --initial) mode=initial ;;
     --finish)  mode=finish ;;
+    --dry-run) mode=dry ;;
     --url)     url=$2; shift ;;
     --ref)     ref=$2; shift ;;
     --no-branch) new_branch=0 ;;
@@ -87,6 +89,30 @@ finish() {
   git commit -q --no-edit 2>/dev/null || git commit -q -m "Merge upstream edge ${target:0:7} into Monolith"
   echo "Merged upstream ${target:0:12}. Next: bash monolith/scripts/check-hooks.sh, make analyze test, then open a PR and merge it with a MERGE COMMIT."
 }
+
+# Dry run: the real sync in a detached throwaway worktree of HEAD, then the hook
+# guard there, then the worktree is removed. Touches nothing here except the
+# `upstream` remote and its fetched ref (a real sync sets those too).
+if [ "$mode" = dry ]; then
+  self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+  tmp=$(mktemp -d "${TMPDIR:-/tmp}/monolith-sync-dry.XXXXXX")
+  trap 'git worktree remove --force "$tmp" >/dev/null 2>&1 || rm -rf "$tmp"; git worktree prune' EXIT
+  git worktree add -q --detach "$tmp" HEAD
+  rc=0
+  (cd "$tmp" && bash "$self" --no-branch --url "$url" --ref "$ref") || rc=$?
+  if [ $rc = 0 ] && git -C "$tmp" rev-parse -q --verify HEAD^2 >/dev/null; then
+    base=$(git -C "$tmp" rev-parse HEAD^1); up=$(git -C "$tmp" rev-parse HEAD^2)
+    echo "Dry run: $(git rev-list --count "$(git merge-base "$base" "$up")".."$up") upstream commits, clean merge."
+    git -C "$tmp" diff --stat HEAD^1 HEAD | tail -1
+    git -C "$tmp" diff HEAD^1 HEAD -- lib/compute/derivation_engine.dart | grep -E '^[-+]const int kAlgoVersion' \
+      && echo "kAlgoVersion moved: expect re-derived days (PLAN Phase 6 step 4)." || echo "kAlgoVersion unchanged."
+    (cd "$tmp" && bash monolith/scripts/check-hooks.sh) || rc=$?
+  elif [ $rc = 2 ]; then
+    echo "Dry run: conflicts a real sync would leave to resolve by hand:"
+    git -C "$tmp" diff --name-only --diff-filter=U
+  fi
+  exit $rc
+fi
 
 if [ "$mode" = finish ]; then
   git rev-parse -q --verify MERGE_HEAD >/dev/null || { echo "No merge in progress." >&2; exit 1; }

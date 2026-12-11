@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 4 in this PR, stacked on Phase 3 merged as `0964c86`; Gates 3 and 4 device checklists pending with Addy; next is Phase 5). Tick-box progress lives in
+Last updated 2026-12-11 (Phases 3 and 4 merged via PRs #8 and #9; Phase 5 Tasker/KWGT in PR #10; Gates 3 to 5 device checklists pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -115,6 +115,44 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   the decisions are in Dart and tested (`background_checks_test`,
   `drain_watch_test`).
 
+## Phase 5 (Tasker/KWGT, N6, branch `claude/project-thread-0j8cl5`)
+
+- Tasker action "Monolith: get metrics", hand-rolled on the Locale/Tasker plugin
+  protocol instead of joaomgcd's library (ADR 0006: the library adds an
+  always-exported `specialUse` foreground service and a permission).
+- `MetricsFeed.kt` (pure): edge's home_widget snapshot (`readiness`, `strain`,
+  `sleep_min`, `hrv`, `rhr`, `batt_pct`/`batt_at`, `ring_*_why`,
+  `overnight_why`, `vitals_only`, `has_data`, `updated_at`) plus
+  `last_sync_complete_ms` from MonolithChannels -> 24 `%mono_*` variables
+  (value, `_status`, `_reason`). Same 26 h freshness rule as edge's widgets.
+  No Dart listener and no new hook were needed: everything is already in prefs.
+- `MonolithTasker.kt`: edit activity-alias and FIRE_SETTING receiver ship
+  `enabled=false`; Monolith settings > Tasker feed enables both. Answers in the
+  ordered broadcast's result extras, or Tasker's explicit completion intent.
+- JVM tests: `android/app/src/testMonolith/.../MetricsFeedTest.kt` (14), run in
+  CI's apk job. Dart: `test/monolith/tasker_channel_test.dart`.
+- `monolith/docs/KWGT.md`: Tasker profiles (SYNC_COMPLETE intent + 30 min), KWGT
+  Send Variable steps, formulas, Gate 5 checklist. KWGT syntax unchecked on device.
+- Permissions unchanged (no new one).
+
+## Phase 6 (N10 and upstream syncs, same branch as Phase 5, PR #10)
+
+- `test/monolith/corpus_replay_test.dart` + `test/monolith/corpus/replay.dart`:
+  notifications (hex per line) -> protocol `FrameReassembler` -> valid inners ->
+  edge's `decodeSubstrate` -> summary (counts, ts range, HR/R-R totals,
+  SHA-256 of the substrate) compared to the case's `expected.json`.
+  `UPDATE_CORPUS=1` pins new cases. Corpus from `$MONOLITH_CORPUS` or
+  `../Monolith-corpus`; skips when absent. Three harness self-tests (one public
+  v24 record from edge's tests) always run.
+- CI clones `Demonad112/Monolith-corpus` when the `MONOLITH_CORPUS_TOKEN`
+  secret exists. Layout and capture steps: `monolith/docs/CORPUS.md`.
+- `sync-upstream.sh --dry-run` (`make sync-dry` points it at OpenStrap/edge):
+  real merge in a throwaway worktree, kAlgoVersion check, hook guard, discard.
+  Dry run 2026-12-11: OpenStrap/edge `0d88b34`, 29 commits ahead of our
+  `06a0335`, merges clean, 21 upstream files touched (all allowlisted),
+  kAlgoVersion unchanged (147), analyze clean, overlay tests pass. The fork
+  (Demonad112/Edge) was still at `06a0335`.
+
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 
 - `flutter pub get`: `pubspec.lock` unchanged.
@@ -140,11 +178,13 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 
 ## Next, in order
 
-1. **Claude Code, Phase 5** (prompt in HANDOFF.md): Tasker plugin (N6) and
-   KWGT doc. Device gates don't stop the work.
-2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8) and Gate 4,
-   the 7-night soak (checklist in the Phase 4 PR, log in `SOAK_LOG.md`), with
-   the signed release APK from `main`'s CI artifact.
+1. **Claude Code:** first real upstream sync: "Sync fork" on Demonad112/Edge,
+   `make sync`, PR titled `upstream-sync: edge <sha>` (CI runs the full suite),
+   merge with a merge commit.
+2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
+   soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
+   `main`'s CI artifact.
+3. **Addy:** Gate 6 corpus setup (`CORPUS.md`).
 
 ## Build environment (cloud)
 

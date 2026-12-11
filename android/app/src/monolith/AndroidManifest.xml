@@ -50,5 +50,33 @@
         <receiver
             android:name="sk.fourq.otaupdate.InstallResultReceiver"
             tools:node="remove" />
+        <!-- N6: opt-in Tasker action "Monolith: get metrics" (MonolithTasker.kt,
+             ADR 0006). Both entry points ship DISABLED: Tasker can neither list
+             nor fire the action until Monolith settings > Tasker feed enables
+             them. The edit activity itself is never exported; only its alias. -->
+        <activity
+            android:name="wtf.openstrap.openstrap_edge.TaskerEditActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity-alias
+            android:name="dev.monolith_v2.strap.TaskerGetMetrics"
+            android:targetActivity="wtf.openstrap.openstrap_edge.TaskerEditActivity"
+            android:label="Monolith: get metrics"
+            android:icon="@mipmap/launcher_icon"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.twofortyfouram.locale.intent.action.EDIT_SETTING" />
+            </intent-filter>
+        </activity-alias>
+        <receiver
+            android:name="wtf.openstrap.openstrap_edge.TaskerFireReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.twofortyfouram.locale.intent.action.FIRE_SETTING" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
