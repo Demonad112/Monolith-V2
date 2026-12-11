@@ -18,8 +18,10 @@ spec's five-phase outline (see "Changes from the spec" at the end).
 3. Every edit to an upstream (edge) file is a hook: marked with
    `MONOLITH-HOOK(<id>)` and listed in `monolith/hooks.allowlist` in the same
    commit. Everything else lives in the overlay paths.
-4. Gates marked **device** need Addy's S23 Ultra and WHOOP 4.0. Claude Code stops
-   there, writes the checklist into the PR description, and waits.
+4. Gates marked **device** need Addy's S23 Ultra and WHOOP 4.0. Claude Code
+   writes the checklist into the PR description, merges once CI is green and
+   moves on to the next phase without waiting; Addy runs the checklist when he
+   can, and a failure comes back as a fix PR.
 5. Run before every push: `make guards analyze test-overlay`.
 
 ## Phase 0. Bootstrap the repo

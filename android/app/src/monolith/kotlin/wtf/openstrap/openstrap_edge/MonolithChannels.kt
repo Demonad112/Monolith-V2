@@ -27,6 +27,10 @@ object MonolithChannels {
     @Volatile
     private var receiver: BroadcastReceiver? = null
 
+    /** The channel of the newest engine; the one receiver always reports here. */
+    @Volatile
+    private var current: MethodChannel? = null
+
     fun register(engine: FlutterEngine, context: Context) {
         val app = context.applicationContext
         val channel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
@@ -52,7 +56,8 @@ object MonolithChannels {
                 result.error("monolith", e.message, null)
             }
         }
-        listenForSync(app, channel)
+        current = channel
+        listenForSync(app)
     }
 
     fun isPackageInstalled(context: Context, pkg: String): Boolean = try {
@@ -71,8 +76,10 @@ object MonolithChannels {
      * Records the time of edge's SYNC_COMPLETE broadcast and tells Dart. The
      * broadcast is implicit (sent with no package), so only a context-registered
      * receiver sees it; this one lives as long as the process, like the engine.
+     * Not exported on API 33+: edge sends it from this same app, so no other app
+     * needs to reach it (and none can use it to trigger an export pass).
      */
-    private fun listenForSync(app: Context, channel: MethodChannel) {
+    private fun listenForSync(app: Context) {
         if (receiver != null) return
         val main = Handler(Looper.getMainLooper())
         val r = object : BroadcastReceiver() {
@@ -82,7 +89,7 @@ object MonolithChannels {
                     .putLong(KEY_LAST_SYNC, now).apply()
                 main.post {
                     try {
-                        channel.invokeMethod("syncComplete", now)
+                        current?.invokeMethod("syncComplete", now)
                     } catch (_: Exception) {
                     }
                 }
@@ -90,7 +97,7 @@ object MonolithChannels {
         }
         val filter = IntentFilter(SYNC_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) {
-            app.registerReceiver(r, filter, Context.RECEIVER_EXPORTED)
+            app.registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             app.registerReceiver(r, filter)

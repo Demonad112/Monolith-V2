@@ -55,7 +55,7 @@ From `AGENTS.md` §3. Breaking one is a P0 bug.
 ## Build and test
 
 Flutter **3.41.6** exactly (3.44 breaks edge), JDK 17, minSdk 26. Every
-Android build uses `--flavor monolith` once Phase 1 exists.
+Android build uses `--flavor monolith`.
 
 ```bash
 bash monolith/scripts/setup-toolchain.sh     # Flutter; add --android for APK builds
@@ -69,14 +69,23 @@ make install        # adb install -r the newest APK
 make sync           # monthly upstream merge (see PLAN Phase 6)
 ```
 
-Run `make guards analyze test-overlay` before every push. CI runs edge's full
+Run `make guards analyze test-overlay` before every push. CI also runs the
+overlay tests under `TZ=America/Edmonton`, because the DST tests skip in UTC;
+run them that way locally when you touch day boundaries. CI runs edge's full
 suite only on `upstream-sync` PRs, weekly, and on demand.
+
+Overlay tests use `sqflite_common_ffi` and the `@visibleForTesting` seams in
+the code (`MonolithDb.debugFactory/debugPath`, `FirmwareWatch.notify`,
+`WhoopGuard.isInstalled/notify`, `RawExporter.source/publish/meta/staging`);
+`test/monolith/support.dart` points `monolith.db` at a temp file.
 
 ## Git
 
 - Upstream merges are merge commits. Never squash or rebase a branch that
   contains an edge merge, and never rebase `main`. PRs titled `upstream-sync: ...`
   must be merged with "Create a merge commit".
+- Phase PRs are merged by Claude Code with "Create a merge commit" as soon as CI
+  is green and the PR's own checklist is done; don't wait for a review.
 - `monolith/UPSTREAM` is written only by `sync-upstream.sh`.
 - Don't commit build output, `key.properties`, `google-services.json` or
   anything from `corpus/`. The one keystore allowed is
@@ -119,4 +128,6 @@ values only to its caller. Biometric captures never go into this repo.
   `adb shell am get-standby-bucket dev.monolith_v2.strap`,
   `adb shell dumpsys deviceidle whitelist | grep monolith`.
 - Claude Code can't reach the phone. At a device gate, write the exact checklist
-  into the PR and stop.
+  into the PR, merge once CI is green, and carry on with the next phase; don't
+  wait for the device result. Addy runs the checklist when he can, and anything
+  that fails comes back as a fix PR.

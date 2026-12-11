@@ -66,6 +66,10 @@ jobs:
       - name: Overlay tests
         run: |
           if [ -d test/monolith ]; then flutter test --concurrency=1 test/monolith; else echo "No overlay tests yet."; fi
+      - name: Overlay tests in a DST zone (Calgary)
+        # The runner is UTC, so the export's DST tests skip above; run them in
+        # the phone's zone so a 23 h day is really exercised.
+        run: TZ=America/Edmonton flutter test --concurrency=1 test/monolith
 
   upstream-suite:
     needs: guards
