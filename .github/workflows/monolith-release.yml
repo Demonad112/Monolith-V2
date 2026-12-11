@@ -14,6 +14,15 @@ name: monolith-release
 on:
   push:
     tags: ['v*']
+  # One tap from the Actions tab (phone or web): builds main's HEAD and the
+  # release step creates the tag. A tag made with GITHUB_TOKEN starts no
+  # second run.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without the v, e.g. 1.0.0 or 1.1.0-rc1
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -33,12 +42,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Which tag and commit
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            tag="v${INPUT_VERSION#v}"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::tag $tag already exists"; exit 1
+            fi
+          else
+            tag="$GITHUB_REF_NAME"
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Tag, version and CI preflight
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash monolith/scripts/release-preflight.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
+        run: bash monolith/scripts/release-preflight.sh "$TAG" "$SHA"
       - name: Guards
         run: |
           bash monolith/scripts/check-hooks.sh
@@ -56,7 +80,7 @@ jobs:
       - run: flutter pub get
       - name: Build signed APK
         run: |
-          name="${GITHUB_REF_NAME#v}"
+          name="${TAG#v}"
           code=$(grep -E '^version:' pubspec.yaml | sed -E 's/.*\+([0-9]+).*/\1/')
           flutter build apk --flavor monolith --release --target-platform android-arm64 \
             --build-name="$name" --build-number="$code"
@@ -86,7 +110,7 @@ jobs:
             echo "- APK: \`$APK_NAME\`"
             echo "- SHA-256: \`$sha\`"
             echo "- Signing cert SHA-256: \`$cert\`"
-            echo "- Source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${GITHUB_REF_NAME} (AGPL-3.0)"
+            echo "- Source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${TAG} (AGPL-3.0)"
             echo
             echo "Install or update: Obtainium picks this up on its own (see monolith/docs/INSTALL.md)."
             echo "It installs over any earlier Monolith build; never uninstall first, that deletes the database."
@@ -97,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           pre=""
-          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+          case "$TAG" in *-*) pre="--prerelease" ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" \
             --title "Monolith $VERSION_NAME" --notes-file notes.md --generate-notes $pre \
             "dist/$APK_NAME" "dist/$APK_NAME.sha256"
