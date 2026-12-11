@@ -45,10 +45,12 @@ object MonolithChannels {
                             result.success(isPackageInstalled(app, pkg))
                         }
                     }
-                    "lastSyncCompleteMs" -> {
-                        val v = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                            .getLong(KEY_LAST_SYNC, -1L)
-                        result.success(if (v < 0) null else v)
+                    "lastSyncCompleteMs" -> result.success(lastSyncCompleteMs(app))
+                    // N6: the opt-in Tasker action (MonolithTasker.kt).
+                    "taskerFeedEnabled" -> result.success(MonolithTasker.isEnabled(app))
+                    "setTaskerFeed" -> {
+                        MonolithTasker.setEnabled(app, call.argument<Boolean>("enabled") == true)
+                        result.success(MonolithTasker.isEnabled(app))
                     }
                     else -> result.notImplemented()
                 }
@@ -58,6 +60,13 @@ object MonolithChannels {
         }
         current = channel
         listenForSync(app)
+    }
+
+    /** UTC epoch ms of the last SYNC_COMPLETE seen, or null if none. */
+    fun lastSyncCompleteMs(context: Context): Long? {
+        val v = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getLong(KEY_LAST_SYNC, -1L)
+        return if (v < 0) null else v
     }
 
     fun isPackageInstalled(context: Context, pkg: String): Boolean = try {

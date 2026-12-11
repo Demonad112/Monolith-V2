@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 3 done in PR #8, which supersedes draft PR #7; Gate 3 device checklist pending with Addy; next is Phase 4). Tick-box progress lives in
+Last updated 2026-12-11 (Phase 3 merged via PR #8; Phase 4 in progress in a parallel thread; Phase 5 Tasker/KWGT in its own PR; Gates 3 and 5 pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -86,6 +86,26 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   CSVs for empty days inside it (`covered_s: 0`). Decided in PR #8, tested.
 - New hooks: `ble_engine.dart`, `EdgeApplication.kt`; extra lines in
   `home_screen.dart`, `settings.dart`. All allowlisted.
+
+## Phase 5 (Tasker/KWGT, N6, branch `claude/project-thread-0j8cl5`)
+
+- Tasker action "Monolith: get metrics", hand-rolled on the Locale/Tasker plugin
+  protocol instead of joaomgcd's library (ADR 0006: the library adds an
+  always-exported `specialUse` foreground service and a permission).
+- `MetricsFeed.kt` (pure): edge's home_widget snapshot (`readiness`, `strain`,
+  `sleep_min`, `hrv`, `rhr`, `batt_pct`/`batt_at`, `ring_*_why`,
+  `overnight_why`, `vitals_only`, `has_data`, `updated_at`) plus
+  `last_sync_complete_ms` from MonolithChannels -> 24 `%mono_*` variables
+  (value, `_status`, `_reason`). Same 26 h freshness rule as edge's widgets.
+  No Dart listener and no new hook were needed: everything is already in prefs.
+- `MonolithTasker.kt`: edit activity-alias and FIRE_SETTING receiver ship
+  `enabled=false`; Monolith settings > Tasker feed enables both. Answers in the
+  ordered broadcast's result extras, or Tasker's explicit completion intent.
+- JVM tests: `android/app/src/testMonolith/.../MetricsFeedTest.kt` (14), run in
+  CI's apk job. Dart: `test/monolith/tasker_channel_test.dart`.
+- `monolith/docs/KWGT.md`: Tasker profiles (SYNC_COMPLETE intent + 30 min), KWGT
+  Send Variable steps, formulas, Gate 5 checklist. KWGT syntax unchecked on device.
+- Permissions unchanged (no new one).
 
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 

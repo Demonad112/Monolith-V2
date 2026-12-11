@@ -37,8 +37,8 @@ Addy confirms it on the phone.
 - [ ] **device:** 7-night soak logged, no gap over 6 h
 
 ## Phase 5. Tasker/KWGT (N6)
-- [ ] Opt-in Tasker plugin + JVM tests
-- [ ] `monolith/docs/KWGT.md`
+- [x] Opt-in Tasker plugin + JVM tests
+- [x] `monolith/docs/KWGT.md`
 - [ ] **device:** widget updates after sync; absent shows "—", never 0
 
 ## Phase 6. Keep it alive (N10)

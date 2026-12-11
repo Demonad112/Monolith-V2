@@ -144,6 +144,11 @@ jobs:
         run: |
           flutter build apk --flavor "$FLAVOR" --release --target-platform android-arm64
           ls -l build/app/outputs/flutter-apk/
+      # Overlay JVM tests (android/app/src/testMonolith), e.g. N6's Tasker
+      # mapping. Reuses the Gradle state the APK build just warmed.
+      - name: Overlay JVM tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testMonolithReleaseUnitTest --tests 'wtf.openstrap.openstrap_edge.MetricsFeedTest'
       - name: Permission and Firebase report
         run: bash monolith/scripts/apk-report.sh build/app/outputs/flutter-apk/*.apk | tee apk-report.txt
       - uses: actions/upload-artifact@v4
