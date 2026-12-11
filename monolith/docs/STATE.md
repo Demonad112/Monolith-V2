@@ -227,4 +227,7 @@ works (about 9 minutes cold, 2 warm). The env PATH still lists
   commit; Obtainium tracks it. How-to and the exact branch protection for
   `main`: `monolith/docs/RELEASE.md`. Branch protection is not applied yet:
   this session's GitHub proxy refuses the protection API, so Addy applies it.
-- `make soak-pull` / `soak-pull.ps1`: Gate 4 morning pull on the PC.
+- `make soak-pull` / `soak-pull.ps1`: Gate 4 morning pull on the PC. Each run
+  appends its row to `~/monolith-soak/soak-log.md` (night number counts up);
+  `--once`/`-Once` makes it safe on a timer. Task Scheduler and cron setup:
+  `monolith/docs/SOAK_SCHEDULE.md`.
