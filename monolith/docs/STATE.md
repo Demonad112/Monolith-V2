@@ -19,7 +19,7 @@ Last updated 2026-12-11 (Phase 2 PR open; Phase 2a signing blocked, see below). 
   `lib/monolith/monolith.dart` (`isMonolith`, `MonolithBootstrap.init()`), and
   two hooks: `android/app/build.gradle.kts`, `lib/main.dart`.
 
-## Phase 2 (branch `claude/phase-2-trim`, one PR)
+## Phase 2 (branch `claude/adoring-clarke-pwor5l`, one PR)
 
 - **N2:** `lib/monolith/config.dart` `visibleBands()` filters edge's three
   pairing lists (scan, first-run band list, sensor categories) to WHOOP 4.0.
