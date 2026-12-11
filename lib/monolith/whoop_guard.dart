@@ -5,11 +5,11 @@
 // banner while installed, one notification per local day at most.
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/day_label.dart';
 import '../notify/notification_center.dart';
 import '../notify/notification_event.dart';
+import 'db/monolith_db.dart';
 import 'platform/monolith_channels.dart';
 import 'status.dart';
 
@@ -44,8 +44,8 @@ class WhoopGuard {
     MonolithStatus.instance.whoopInstalled = installed;
     if (!installed) return false;
     final day = todayLabel(now);
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getString(notifiedDayKey) == day) return true;
+    final db = await MonolithDb.instance;
+    if (await db.getValue(notifiedDayKey) == day) return true;
     final shown = await notify(NotificationEvent(
       dedupeKey: 'monolith:whoop_app:$day',
       category: NotifCategory.device,
@@ -56,7 +56,7 @@ class WhoopGuard {
       date: day,
     ));
     // Spend the day only on a real present, so quiet hours don't eat it.
-    if (shown) await prefs.setString(notifiedDayKey, day);
+    if (shown) await db.setValue(notifiedDayKey, day);
     return true;
   }
 

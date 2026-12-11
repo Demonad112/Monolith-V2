@@ -6,7 +6,6 @@ import 'package:openstrap_edge/monolith/db/monolith_db.dart';
 import 'package:openstrap_edge/monolith/firmware_watch.dart';
 import 'package:openstrap_edge/monolith/status.dart';
 import 'package:openstrap_edge/notify/notification_event.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
@@ -18,7 +17,6 @@ void main() {
   setUp(() {
     dir = Directory.systemTemp.createTempSync('mono_fw_');
     useTempMonolithDb(dir);
-    SharedPreferences.setMockInitialValues({});
     sent = [];
     FirmwareWatch.notify = (e) async {
       sent.add(e);

@@ -153,6 +153,19 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   kAlgoVersion unchanged (147), analyze clean, overlay tests pass. The fork
   (Demonad112/Edge) was still at `06a0335`.
 
+## First upstream sync (PR #15, `upstream-sync: edge dc70723`)
+
+- OpenStrap/edge `06a0335` -> `dc70723`, 45 commits: app lock (`local_auth`),
+  voice cues (`audioplayers`, packs downloaded on demand by edge, opt-in),
+  intervals on any workout, pt-BR, DB busy-timeout fix. kAlgoVersion unchanged
+  (147); protocol and analytics pins unchanged. Clean merge, no hook changes.
+- Merged straight from OpenStrap/edge (`--url`): the session's GitHub proxy
+  refuses `merge-upstream` on the fork. `monolith/UPSTREAM` now records the
+  OpenStrap URL; the fork needs one "Sync fork" click to catch up.
+- The full suite caught two Phase 3 SharedPreferences keys missing from edge's
+  backup policy tables. Overlay state moved to `monolith.db` v2 `mono_kv`
+  (`getValue`/`setValue`); the overlay keeps no SharedPreferences keys.
+
 ## Diagnostics (local crash log, branch `claude/project-thread-ydcdpn`)
 
 - `lib/monolith/diag/crash_log.dart` wraps `FlutterError.onError` and
@@ -193,9 +206,7 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 
 ## Next, in order
 
-1. **Claude Code:** first real upstream sync: "Sync fork" on Demonad112/Edge,
-   `make sync`, PR titled `upstream-sync: edge <sha>` (CI runs the full suite),
-   merge with a merge commit.
+1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md).
 2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
    soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
    `main`'s CI artifact.
