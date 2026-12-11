@@ -242,3 +242,6 @@ works (about 9 minutes cold, 2 warm). The env PATH still lists
   appends its row to `~/monolith-soak/soak-log.md` (night number counts up);
   `--once`/`-Once` makes it safe on a timer. Task Scheduler and cron setup:
   `monolith/docs/SOAK_SCHEDULE.md`.
+- Release can also start from Actions > monolith-release > Run workflow
+  (version input); cloud sessions can't push tags (proxy 403), so v1.0.0 is
+  started by Addy that way.

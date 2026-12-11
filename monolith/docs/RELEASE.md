@@ -28,7 +28,12 @@ Manual path, no Obtainium: open the release page on the phone, download the
 ## Cutting a release (Claude Code or Addy)
 
 1. Merge the work to `main`; CI on `main` must go green.
-2. Tag that commit and push the tag:
+2. Start the release, either way:
+   - **One tap:** Actions > monolith-release > Run workflow, version `1.0.0`.
+     It builds `main`'s HEAD and creates the tag itself. Claude Code cloud
+     sessions can't push tags (the GitHub proxy refuses them), so a thread
+     asks Addy to tap this.
+   - **From a terminal:**
    ```bash
    git tag -a v1.0.0 -m "Monolith 1.0.0" origin/main && git push origin v1.0.0
    ```
