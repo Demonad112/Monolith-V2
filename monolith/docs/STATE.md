@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 2 PR #5 open; Phase 2a PR stacked on it). Tick-box progress lives in
+Last updated 2026-12-11 (Phase 2 merged via PR #5; Phase 2a is PR #6). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -19,7 +19,7 @@ Last updated 2026-12-11 (Phase 2 PR #5 open; Phase 2a PR stacked on it). Tick-bo
   `lib/monolith/monolith.dart` (`isMonolith`, `MonolithBootstrap.init()`), and
   two hooks: `android/app/build.gradle.kts`, `lib/main.dart`.
 
-## Phase 2 (branch `claude/adoring-clarke-pwor5l`, one PR)
+## Phase 2 (PR #5, merged as `acc70bc`)
 
 - **N2:** `lib/monolith/config.dart` `visibleBands()` filters edge's three
   pairing lists (scan, first-run band list, sensor categories) to WHOOP 4.0.
@@ -39,7 +39,7 @@ Last updated 2026-12-11 (Phase 2 PR #5 open; Phase 2a PR stacked on it). Tick-bo
 
 ## Phase 2a (personal signing key, branch `claude/phase-2a-personal-key`)
 
-Stacked on Phase 2 (PR #5); merge that first. Addy decided to commit the key
+PR #6. Addy decided to commit the key
 while the repo stays public (ADR 0005).
 - `android/app/monolith-personal.jks` (RSA 4096, alias `monolith`, password
   `monolith-personal`), tracked with `git add -f` past edge's `*.jks` ignore.
@@ -72,12 +72,12 @@ while the repo stays public (ADR 0005).
 - **Edge's full test suite** first ran on `main` on 2026-12-11: 2,166 passed,
   4 skipped, 1 failed. The failure was ours: `test/release_prerelease_tag_policy_test.dart`
   reads `.github/workflows/build.yml`, which Phase 0 had deleted. PR #4 keeps
-  that file with its tag trigger replaced by `workflow_dispatch`. Confirm with
-  the next full run.
+  that file with its tag trigger replaced by `workflow_dispatch`. Confirmed:
+  full run on `main` after PR #4 (run 48730651096) passed all 6 shards.
 
 ## Next, in order
 
-1. Merge PR #5 (Phase 2), then the Phase 2a PR.
+1. Merge PR #6 (Phase 2a) once CI is green.
 2. **Addy, device (Gates 1 and 2 together):** install the signed release APK
    from `main`'s CI artifact; checklist in the Phase 2 PR.
 3. **Claude Code:** Phase 3 (data safety: `monolith.db`, settings screen, N9, N8, N7).
