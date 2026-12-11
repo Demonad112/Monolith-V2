@@ -135,6 +135,24 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   Send Variable steps, formulas, Gate 5 checklist. KWGT syntax unchecked on device.
 - Permissions unchanged (no new one).
 
+## Phase 6 (N10 and upstream syncs, same branch as Phase 5, PR #10)
+
+- `test/monolith/corpus_replay_test.dart` + `test/monolith/corpus/replay.dart`:
+  notifications (hex per line) -> protocol `FrameReassembler` -> valid inners ->
+  edge's `decodeSubstrate` -> summary (counts, ts range, HR/R-R totals,
+  SHA-256 of the substrate) compared to the case's `expected.json`.
+  `UPDATE_CORPUS=1` pins new cases. Corpus from `$MONOLITH_CORPUS` or
+  `../Monolith-corpus`; skips when absent. Three harness self-tests (one public
+  v24 record from edge's tests) always run.
+- CI clones `Demonad112/Monolith-corpus` when the `MONOLITH_CORPUS_TOKEN`
+  secret exists. Layout and capture steps: `monolith/docs/CORPUS.md`.
+- `sync-upstream.sh --dry-run` (`make sync-dry` points it at OpenStrap/edge):
+  real merge in a throwaway worktree, kAlgoVersion check, hook guard, discard.
+  Dry run 2026-12-11: OpenStrap/edge `0d88b34`, 29 commits ahead of our
+  `06a0335`, merges clean, 21 upstream files touched (all allowlisted),
+  kAlgoVersion unchanged (147), analyze clean, overlay tests pass. The fork
+  (Demonad112/Edge) was still at `06a0335`.
+
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 
 - `flutter pub get`: `pubspec.lock` unchanged.
@@ -160,11 +178,13 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 
 ## Next, in order
 
-1. **Claude Code, Phase 5** (prompt in HANDOFF.md): Tasker plugin (N6) and
-   KWGT doc. Device gates don't stop the work.
-2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8) and Gate 4,
-   the 7-night soak (checklist in the Phase 4 PR, log in `SOAK_LOG.md`), with
-   the signed release APK from `main`'s CI artifact.
+1. **Claude Code:** first real upstream sync: "Sync fork" on Demonad112/Edge,
+   `make sync`, PR titled `upstream-sync: edge <sha>` (CI runs the full suite),
+   merge with a merge commit.
+2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
+   soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
+   `main`'s CI artifact.
+3. **Addy:** Gate 6 corpus setup (`CORPUS.md`).
 
 ## Build environment (cloud)
 

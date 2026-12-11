@@ -42,5 +42,6 @@ Addy confirms it on the phone.
 - [ ] **device:** widget updates after sync; absent shows "—", never 0
 
 ## Phase 6. Keep it alive (N10)
-- [ ] Private corpus repo + replay test (skips when absent)
+- [x] Replay test (skips when absent) + `--dry-run` sync + CI corpus step
+- [ ] **Addy:** private `Monolith-corpus` repo, `MONOLITH_CORPUS_TOKEN`, first capture (CORPUS.md)
 - [ ] First monthly upstream sync completed via the script
