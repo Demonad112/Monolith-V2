@@ -166,6 +166,21 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   backup policy tables. Overlay state moved to `monolith.db` v2 `mono_kv`
   (`getValue`/`setValue`); the overlay keeps no SharedPreferences keys.
 
+## Diagnostics (local crash log, branch `claude/project-thread-ydcdpn`)
+
+- `lib/monolith/diag/crash_log.dart` wraps `FlutterError.onError` and
+  `PlatformDispatcher.onError` (edge's handlers still run) and appends JSONL to
+  `<external files>/monolith/diag/crash.jsonl`; capped at 1 MB/file (keeps the
+  newer half), 100 records per run, same error once a minute.
+- `MonolithDiag.kt` (installed from `MonolithChannels.register`): JVM uncaught
+  crashes into the same file, `ApplicationExitInfo` (API 30+, ANR/native traces
+  up to 64 KB) into `exits.jsonl`, and one `drains.log` line per SYNC_COMPLETE.
+  `soak-pull.sh` (PR #11) reads this folder over `adb pull`.
+- On by default so the soak captures with no setup; a file `off` in the folder
+  (Settings > Monolith > Diagnostics switch) stops Dart and Kotlin both. No
+  network. Export writes a zip to the backup folder; Share opens the system
+  share sheet (share_plus, already an edge dependency); Clear deletes the logs.
+
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 
 - `flutter pub get`: `pubspec.lock` unchanged.
@@ -215,3 +230,15 @@ works (about 9 minutes cold, 2 warm). The env PATH still lists
 - Local only, personal use, no telemetry (ADR 0003, 0002).
 - applicationId `dev.monolith_v2.strap` is final once installed.
 - Personal key committed; rotate before sharing the APK (ADR 0005).
+
+## Release and dev workflow (PR from `claude/project-thread-0hvlfn`)
+
+- `monolith-release.yml`: tag `vX.Y.Z[-rcN]` on `main` publishes
+  `monolith-<ver>-arm64.apk` to a GitHub Release once CI is green on that
+  commit; Obtainium tracks it. How-to and the exact branch protection for
+  `main`: `monolith/docs/RELEASE.md`. Branch protection is not applied yet:
+  this session's GitHub proxy refuses the protection API, so Addy applies it.
+- `make soak-pull` / `soak-pull.ps1`: Gate 4 morning pull on the PC. Each run
+  appends its row to `~/monolith-soak/soak-log.md` (night number counts up);
+  `--once`/`-Once` makes it safe on a timer. Task Scheduler and cron setup:
+  `monolith/docs/SOAK_SCHEDULE.md`.

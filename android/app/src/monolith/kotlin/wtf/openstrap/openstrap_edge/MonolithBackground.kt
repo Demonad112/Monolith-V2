@@ -119,6 +119,7 @@ object MonolithBackground {
 
     /** Called from MonolithChannels' SYNC_COMPLETE receiver. */
     fun recordDrain(ctx: Context, atMs: Long) {
+        MonolithDiag.recordDrain(ctx, atMs) // diag/drains.log for the soak pull
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val list = parse(prefs.getString(KEY_DRAINS, null)).toMutableList()
         list += atMs
