@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'daily.dart';
+import 'diag/crash_log.dart';
 import 'firmware_watch.dart';
 import 'platform/monolith_channels.dart';
 
@@ -67,6 +68,7 @@ class MonolithBootstrap {
     }
     // Kept short: this runs before the first frame. The work starts later.
     MonolithChannels.listen();
+    unawaited(CrashLog.install()); // handlers wrap synchronously, folder later
     unawaited(_startServices());
   }
 
