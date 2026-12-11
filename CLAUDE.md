@@ -105,11 +105,11 @@ values only to its caller. Biometric captures never go into this repo.
   push firmware with no known downgrade.
 - No emulator can test BLE or background behaviour. Any change to BLE,
   background, sync or alerts needs a real overnight drain before release.
-- Package: `dev.monolith.strap` (set in Phase 1). Never change the applicationId
+- Package: `dev.monolith_v2.strap` (set in Phase 1). Never change the applicationId
   or the release key after the first install: `allowBackup=false`, so a reinstall
   loses the database unless it was exported.
 - Useful: `adb logcat | grep -iE "flutter|edge|monolith"`,
-  `adb shell am get-standby-bucket dev.monolith.strap`,
+  `adb shell am get-standby-bucket dev.monolith_v2.strap`,
   `adb shell dumpsys deviceidle whitelist | grep monolith`.
 - Claude Code can't reach the phone. At a device gate, write the exact checklist
   into the PR and stop.

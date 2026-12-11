@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Monolith developer commands. Flavour builds need Phase 1 (android/app/monolith.gradle).
 FLAVOR ?= monolith
-APP_ID ?= dev.monolith.strap
+APP_ID ?= dev.monolith_v2.strap
 APK_DIR := build/app/outputs/flutter-apk
 
 .PHONY: get guards analyze test test-overlay apk apk-debug install report sync logs

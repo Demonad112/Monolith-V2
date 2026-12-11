@@ -12,7 +12,7 @@ Addy confirms it on the phone.
 - [ ] Release keystore and repo secrets created (Addy)
 
 ## Phase 1. Flavour and first install (N1 minimum)
-- [ ] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed (gradle + hook done; `dev.monolith.strap` awaits Addy's OK)
+- [x] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed (`dev.monolith_v2.strap`, 2026-12-11)
 - [x] Flavour manifest label; icon in place
 - [x] `lib/monolith/monolith.dart` + main.dart hook + test
 - [ ] CI release-signed APK artifact

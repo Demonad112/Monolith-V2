@@ -106,7 +106,7 @@ because changing it after the first install means migrating the database.
        productFlavors {
            monolith {
                dimension "brand"
-               applicationId "dev.monolith.strap"   // confirm with Addy before the first install
+               applicationId "dev.monolith_v2.strap"   // set 2026-12-11; never change after the first install
                resValue "string", "app_name", "Monolith"
            }
        }
@@ -136,7 +136,7 @@ because changing it after the first install means migrating the database.
 5. CI `apk` job now builds. Download the artifact (release-signed on main).
 
 **Gate 1**
-- CI green; `apk-report.txt` shows `package: name='dev.monolith.strap'` and
+- CI green; `apk-report.txt` shows `package: name='dev.monolith_v2.strap'` and
   label `Monolith`.
 - **device:** `adb install -r monolith-*.apk`, onboard, pair the WHOOP 4.0,
   complete the companion-device association prompt, set battery to
@@ -273,7 +273,7 @@ Dart hook. Show "longest gap in the last 24 h" on the settings screen.
 
 **Soak.** Log each morning in `monolith/docs/SOAK_LOG.md` (template in the
 appendix): last drain time, longest gap, phone battery used overnight, strap
-battery, standby bucket (`adb shell am get-standby-bucket dev.monolith.strap`).
+battery, standby bucket (`adb shell am get-standby-bucket dev.monolith_v2.strap`).
 
 **Gate 4 (device):** 7 consecutive nights, no gap over 6 hours, no manual app
 opens. Checks show green on the settings screen.
