@@ -87,6 +87,7 @@ import 'metric_detail.dart';
 import 'readiness_detail.dart';
 import 'sleep_detail.dart';
 import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config
+import '../../monolith/ui/banners.dart'; // MONOLITH-HOOK(P3): Monolith warnings on Today
 
 // ═══════════════════ shared plumbing ═══════════════════
 
@@ -2965,6 +2966,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
 
     return _refreshable(ListView(padding: pad, children: [
       if (rebuilt != null) ...[const SizedBox(height: S.x3), rebuilt],
+      const MonolithBanners(), // MONOLITH-HOOK(P3): firmware, WHOOP app and raw-export warnings
 
       // ── the one observation Home is allowed to make ──
       //

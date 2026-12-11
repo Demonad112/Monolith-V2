@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 2 merged via PR #5; Phase 2a is PR #6). Tick-box progress lives in
+Last updated 2026-12-11 (Phase 3 done in PR #8, which supersedes draft PR #7; Gate 3 device checklist pending with Addy; next is Phase 4). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -52,6 +52,41 @@ while the repo stays public (ADR 0005).
 - Any APK installed before this (debug-signed) needs one uninstall; from here on
   every build installs over the last.
 
+## Phase 3 (PR #8, branch `claude/project-thread-ylp4lt`)
+
+Started as draft PR #7 (`claude/phase-3-data-safety`, close it once #8 is
+merged). Overlay tests 44 (32 new; 2 DST tests skip in UTC and run in CI's
+second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
+- `lib/monolith/db/monolith_db.dart`: `monolith.db`, v1 ladder,
+  `mono_firmware_log` and `mono_export_log`.
+- N9 `firmware_watch.dart` + `hooks.dart`: `MonolithHooks.onGen4Hello(h)` hooked
+  in `ble_engine.dart` gen4 HELLO branch (sync, `unawaited`, catches all).
+  Baseline on first build, then row + `NotificationCenter.emit` (device,
+  dedupe `monolith:firmware:<build>`) + banner until acknowledged.
+- N8 `whoop_guard.dart`: `com.whoop.android` in flavour manifest `<queries>`,
+  Kotlin `isPackageInstalled`; banner while installed, one notification per
+  local day (day pref spent only on a real present).
+- N7 `export/`: `raw_export.dart` (pure; CSV + SHA-256 + zip + manifest in
+  `Isolate.run`), `raw_reader.dart` (SELECT-only by local-day bounds from
+  `localDayStartSec/EndSec`), `raw_exporter.dart` (auto: one zip per finished
+  day not yet logged, to edge's backup folder via its `openstrap/backup_folder`
+  channel or `backupDirectory()`; at-risk days within 1 day of pruning; manual
+  range export).
+- `daily.dart`: first pass 90 s after start, then hourly; export 2 min after
+  each SYNC_COMPLETE (Kotlin receiver on edge's implicit broadcast); guard at
+  open/resume and daily.
+- UI: `ui/monolith_settings.dart` (export, firmware history, guard, about) via
+  a row in Settings > Data; `ui/banners.dart` on Today.
+- Kotlin: `android/app/src/monolith/kotlin/wtf/openstrap/openstrap_edge/MonolithChannels.kt`
+  (edge's package, so the EdgeApplication hook is one line). The SYNC_COMPLETE
+  receiver is `RECEIVER_NOT_EXPORTED` on API 33+ and reports to the newest
+  engine's channel; it also stores `last_sync_complete_ms` (Phase 4 reads it).
+- Empty days: the automatic export skips a finished day with no rows and never
+  logs it, so late rows still get exported; a manual range writes header-only
+  CSVs for empty days inside it (`covered_s: 0`). Decided in PR #8, tested.
+- New hooks: `ble_engine.dart`, `EdgeApplication.kt`; extra lines in
+  `home_screen.dart`, `settings.dart`. All allowlisted.
+
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 
 - `flutter pub get`: `pubspec.lock` unchanged.
@@ -77,10 +112,12 @@ while the repo stays public (ADR 0005).
 
 ## Next, in order
 
-1. Merge PR #6 (Phase 2a) once CI is green.
-2. **Addy, device (Gates 1 and 2 together):** install the signed release APK
-   from `main`'s CI artifact; checklist in the Phase 2 PR.
-3. **Claude Code:** Phase 3 (data safety: `monolith.db`, settings screen, N9, N8, N7).
+1. **Claude Code, Phase 4** (prompt in HANDOFF.md): One UI background checks
+   (N5), last-drain warning reusing edge's detectors, soak log template.
+   Device gates don't stop the work: write the checklist, merge on green,
+   carry on.
+2. **Addy, device:** Gates 1 and 2 (checklist in the Phase 2 PR) and Gate 3
+   (checklist in PR #8), with the signed release APK from `main`'s CI artifact.
 
 ## Build environment (cloud)
 

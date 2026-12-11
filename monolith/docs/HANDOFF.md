@@ -19,13 +19,31 @@ CI builds a release APK signed with the committed personal key (ADR 0005) on
 every run (about 10 minutes, mostly the NDK and Gradle).
 Don't touch the applicationId (`dev.monolith_v2.strap`).
 
-## Next prompt (Phase 3)
+## How to work
 
-> Do Phase 3 from monolith/docs/PLAN.md (monolith.db, Monolith settings screen
-> and banners, platform channel, N9 firmware log/alert, N8 WHOOP app guard, N7
-> automatic raw export). Read CLAUDE.md, STATE.md, STATUS.md and AGENTS.md (BLE,
-> DB, notifications, isolates) first. Grep edge before writing anything; every
-> edge edit is a MONOLITH-HOOK in hooks.allowlist; the gen4 HELLO hook in
-> ble_engine.dart is fire-and-forget. Run make guards analyze test-overlay
-> before pushing, tick STATUS.md, update STATE.md, one PR with the Gate 3
-> device checklist.
+Don't stop for Addy. Pick sensible defaults, write them into the PR, and keep
+going. Device gates are checklists in the PR, not stopping points: merge with
+"Create a merge commit" once CI is green and move to the next phase. Addy runs
+device checklists when they can; a failure comes back as a fix PR.
+
+## Next prompt (Phase 4)
+
+Phase 3 is on `main` (PR #8); STATE.md lists what exists. The Gate 3 device
+checklist is in PR #8 and is Addy's.
+
+> Do Phase 4 (One UI background hardening, N5) from PLAN.md. Read CLAUDE.md,
+> STATE.md, AGENTS.md §3 and PLAN.md "Phase 4". Before writing anything, read
+> what edge already has (`rg -n 'EmptySyncTracker|StuckStrapDetector' lib`, its
+> notifications) and extend rather than duplicate. Add the Kotlin checks to
+> `MonolithChannels` (battery optimisation, background restriction, standby
+> bucket, companion association, notifications allowed) with deep links to the
+> app's battery page, falling back to ACTION_APPLICATION_DETAILS_SETTINGS. The
+> last-drain warning reads `last_sync_complete_ms`, which MonolithChannels
+> already records on SYNC_COMPLETE, and fires through NotificationCenter.emit
+> when the last drain is over 6 hours old while the strap is associated. Show
+> the checks and "longest gap in the last 24 h" on the Monolith settings screen.
+> Add `monolith/docs/SOAK_LOG.md` from PLAN's appendix. Tests in test/monolith
+> (and JVM tests in android/app/src/testMonolith/ where the logic is Kotlin).
+> Then make guards analyze test-overlay, push, open a draft PR, get CI green,
+> tick STATUS.md, update STATE.md and this file, put the Gate 4 soak checklist
+> in the PR, merge with a merge commit and go on to Phase 5.

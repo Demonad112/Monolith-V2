@@ -8,6 +8,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- N8: lets MonolithChannels.isPackageInstalled see the official WHOOP app
+         (Play listing id). Package visibility only; no permission. -->
+    <queries>
+        <package android:name="com.whoop.android" />
+    </queries>
+
     <!-- OTA self-update: off in edge unless ENABLE_SIDELOAD_OTA; Monolith updates
          only by adb or a manual install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"

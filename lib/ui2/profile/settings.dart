@@ -61,6 +61,7 @@ import 'wearable_numbers.dart' show WearableDisplay, wearableSettingsGroup;
 import '../activity/tiles.dart'
     show liveMapOn, setLiveMapOn, setWorkoutMapOn, workoutMapOn;
 import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config
+import '../../monolith/ui/monolith_settings.dart'; // MONOLITH-HOOK(P3): Monolith settings row
 
 /// Unwind the profile stack back to the gate.
 ///
@@ -1349,6 +1350,7 @@ class MoreSettingsView extends StatelessWidget {
                 ]),
                 if (show(SettingsSection.data))
                 settingsGroup(c, l?.settingsGroupData ?? 'Data', [
+                  ...monolithSettingsRows(c), // MONOLITH-HOOK(P3): Monolith settings screen
                   if (sec == null)
                     SetRow(LucideIcons.download, C.green,
                         l?.settingsExportBackupImportRowTitle ??
