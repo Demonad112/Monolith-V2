@@ -4,7 +4,8 @@
 #
 #  1. Every upstream file we changed or deleted since the last merged upstream
 #     commit must be listed, with a reason, in monolith/hooks.allowlist.
-#  2. Every file we ADDED must live in an overlay location (see OVERLAY_RE).
+#  2. Every file we ADDED must live in an overlay location (see OVERLAY_RE;
+#     the personal keystore is listed by name, ADR 0005).
 #  3. Every changed upstream .dart/.kt/.kts/.xml file must carry at least one
 #     MONOLITH-HOOK marker in the lines we added, so hooks are greppable.
 #
@@ -15,7 +16,7 @@ set -euo pipefail
 
 ALLOW=monolith/hooks.allowlist
 UPSTREAM_FILE=monolith/UPSTREAM
-OVERLAY_RE='^(lib/monolith/|test/monolith/|android/app/src/monolith/|android/app/src/testMonolith/|android/app/monolith\.gradle$|monolith/|\.github/workflows/monolith-[^/]+\.ya?ml$|\.claude/|CLAUDE\.md$|Makefile$|README\.md$)'
+OVERLAY_RE='^(lib/monolith/|test/monolith/|android/app/src/monolith/|android/app/src/testMonolith/|android/app/monolith\.gradle$|android/app/monolith-personal\.jks$|monolith/|\.github/workflows/monolith-[^/]+\.ya?ml$|\.claude/|CLAUDE\.md$|Makefile$|README\.md$)'
 
 sha=$(sed -n 's/^sha=//p' "$UPSTREAM_FILE" 2>/dev/null | head -1)
 if [ -z "$sha" ]; then
