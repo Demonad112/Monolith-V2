@@ -15,11 +15,9 @@ make get guards analyze test-overlay
 The last cloud session could reach github.com, storage.googleapis.com and
 pub.dev, but not dl.google.com, so APKs come from CI.
 
-## If CI's first APK build failed
-
-Fix `android/app/monolith.gradle` first (it's applied from edge's Kotlin script
-after the `android {}` block; it uses `flavorDimensions.add`, `dimension =`,
-`applicationId =`, `resValue`). Don't touch the applicationId.
+CI builds a debug APK on every PR (about 10 minutes, mostly the NDK and
+Gradle); the release-signed one only on `main` once the signing secrets exist.
+Don't touch the applicationId (`dev.monolith_v2.strap`).
 
 ## Next prompt (Phase 2)
 

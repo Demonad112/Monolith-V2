@@ -52,7 +52,6 @@ jobs:
 
   analyze-and-overlay-tests:
     needs: guards
-    if: hashFiles('pubspec.yaml') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,12 +70,13 @@ jobs:
 
   upstream-suite:
     needs: guards
+    # No hashFiles() here: GitHub rejects it in a job-level if, which stopped
+    # this whole workflow from running. Edge and the flavour are always present now.
     if: >-
-      hashFiles('pubspec.yaml') != '' && (
       github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && inputs.full_suite) ||
       (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'upstream-sync/') ||
-        contains(github.event.pull_request.title, 'upstream-sync'))))
+        contains(github.event.pull_request.title, 'upstream-sync')))
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -120,8 +120,6 @@ jobs:
 
   apk:
     needs: analyze-and-overlay-tests
-    # Only once Phase 1 has added the flavour.
-    if: hashFiles('android/app/monolith.gradle') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

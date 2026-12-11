@@ -29,21 +29,21 @@ Last updated 2026-12-11 (end of Phase 1). Tick-box progress lives in
 
 ## Not verified yet
 
-- **No APK has been built.** The session couldn't reach dl.google.com for the
-  Android SDK. The Groovy flavour DSL in `android/app/monolith.gradle` is
-  untested until CI's `apk` job or a local `make apk-debug` runs.
-- **CI has never run.** No GitHub Actions runs appeared on PRs #1 or #2. Check
-  Settings → Actions → General on Monolith-V2 ("Allow all actions"), then
-  re-run `monolith-ci` on `main` (Actions tab → monolith-ci → Run workflow,
-  tick "full suite").
-- Edge's full test suite hasn't run on this repo (CI's `upstream-suite` job).
+- **CI** first ran on PR #3 (2026-12-11), after fixing a workflow that GitHub
+  refused to parse (job-level `hashFiles()`). Guards, analyze, overlay tests and
+  the `apk` job passed. The debug APK's report shows
+  `package: name='dev.monolith_v2.strap'` and `application-label:'Monolith'`,
+  so the flavour Gradle file works.
+- **No release-signed APK yet**: it needs the signing secrets (step 2 below).
+- **Edge's full test suite** hasn't run on this repo yet. Run it once from the
+  Actions tab (monolith-ci, Run workflow, tick "full suite") or wait for the
+  Monday schedule.
 
 ## Next, in order
 
-1. **Addy:** turn on Actions if it's off and get `monolith-ci` green on `main`,
-   including the `apk` job. Its `apk-report.txt` must show
-   `package: name='dev.monolith_v2.strap'` and label `Monolith`. If the build
-   fails in `monolith.gradle`, that's the first fix for Claude Code.
+1. Get edge's full suite green on `main` (one manual monolith-ci run with
+   "full suite"). Any failure there that also fails on Demonad112/Edge is
+   upstream's, not ours.
 2. **Addy:** create the release keystore and the four repo secrets
    (`MONOLITH_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
    `ANDROID_KEY_PASSWORD`); see PLAN.md "Signing". Two offline copies of the `.jks`.
