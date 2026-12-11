@@ -1,8 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Tag vX.Y.Z+N on main -> APK signed with the personal key (ADR 0005) attached
-# to a GitHub Release. While the repo is public the release is public too; the
-# tagged source satisfies AGPL. Before sharing the APK with anyone, rotate to a
-# private key (ADR 0005).
+# Tag vX.Y.Z (or vX.Y.Z-rcN) on main -> APK signed with the personal key
+# (ADR 0005) attached to a GitHub Release. Obtainium tracks these releases
+# (monolith/docs/INSTALL.md). While the repo is public the release is public
+# too; the tagged source satisfies AGPL. Before sharing the APK with anyone,
+# rotate to a private key (ADR 0005).
+#
+# Versions: versionName is the tag without the "v" (what Obtainium compares
+# against), versionCode stays pubspec.yaml's build number (edge's). CI
+# artifacts and releases therefore share one versionCode line and always
+# install over each other; a reinstall would lose the database (allowBackup=false).
 name: monolith-release
 
 on:
@@ -11,10 +17,15 @@ on:
 
 permissions:
   contents: write
+  checks: read
 
 concurrency:
   group: monolith-release-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.41.6
+  APP_ID: dev.monolith_v2.strap
 
 jobs:
   release:
@@ -24,33 +35,69 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Tag, version and CI preflight
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash monolith/scripts/release-preflight.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
       - name: Guards
         run: |
           bash monolith/scripts/check-hooks.sh
+          bash monolith/scripts/check-licence.sh
           bash .github/scripts/check_sibling_pins.sh
-          ver=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
-          case "$ver" in *+*) ;; *) echo "::error::pubspec version '$ver' has no +BUILD suffix"; exit 1 ;; esac
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.41.6
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
       - run: flutter pub get
       - name: Build signed APK
         run: |
-          flutter build apk --flavor monolith --release --target-platform android-arm64
-          cd build/app/outputs/flutter-apk
-          f=$(ls app-monolith-release.apk)
-          mv "$f" "monolith-${GITHUB_REF_NAME}.apk"
-          sha256sum "monolith-${GITHUB_REF_NAME}.apk" > "monolith-${GITHUB_REF_NAME}.apk.sha256"
+          name="${GITHUB_REF_NAME#v}"
+          code=$(grep -E '^version:' pubspec.yaml | sed -E 's/.*\+([0-9]+).*/\1/')
+          flutter build apk --flavor monolith --release --target-platform android-arm64 \
+            --build-name="$name" --build-number="$code"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-monolith-release.apk "dist/monolith-${name}-arm64.apk"
+          echo "APK_NAME=monolith-${name}-arm64.apk" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+      - name: Verify package, version and signer
+        run: |
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk="dist/$APK_NAME"
+          badging=$("$bt/aapt2" dump badging "$apk" | head -1)
+          echo "$badging"
+          echo "$badging" | grep -q "name='$APP_ID'" || { echo "::error::wrong applicationId"; exit 1; }
+          echo "$badging" | grep -q "versionName='$VERSION_NAME'" || { echo "::error::versionName is not $VERSION_NAME"; exit 1; }
+          "$bt/apksigner" verify --print-certs "$apk" | tee signer.txt
+          bash monolith/scripts/apk-report.sh "$apk" | tee apk-report.txt
+          (cd dist && sha256sum "$APK_NAME" > "$APK_NAME.sha256")
+      - name: Release notes
+        run: |
+          sha=$(cut -d' ' -f1 "dist/$APK_NAME.sha256")
+          cert=$(grep -m1 'SHA-256 digest' signer.txt | awk '{print $NF}')
+          {
+            echo "Monolith ${VERSION_NAME} (versionCode ${VERSION_CODE}), arm64, signed with the personal key (ADR 0005)."
+            echo
+            echo "- APK: \`$APK_NAME\`"
+            echo "- SHA-256: \`$sha\`"
+            echo "- Signing cert SHA-256: \`$cert\`"
+            echo "- Source: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/tree/${GITHUB_REF_NAME} (AGPL-3.0)"
+            echo
+            echo "Install or update: Obtainium picks this up on its own (see monolith/docs/INSTALL.md)."
+            echo "It installs over any earlier Monolith build; never uninstall first, that deletes the database."
+            echo
+          } > notes.md
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes \
-            build/app/outputs/flutter-apk/monolith-${GITHUB_REF_NAME}.apk \
-            build/app/outputs/flutter-apk/monolith-${GITHUB_REF_NAME}.apk.sha256
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "Monolith $VERSION_NAME" --notes-file notes.md --generate-notes $pre \
+            "dist/$APK_NAME" "dist/$APK_NAME.sha256"
