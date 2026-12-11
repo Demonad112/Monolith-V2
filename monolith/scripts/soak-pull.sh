@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 # Morning soak pull (Gate 4), run on the PC with the phone on USB debugging.
-# Writes everything into <out>/<YYYY-MM-DD>/ and prints a SOAK_LOG.md row.
-# Nothing here is for the repo: the default output folder is outside it.
+# Writes everything into <out>/<YYYY-MM-DD>/, prints a SOAK_LOG.md row and
+# appends it to <out>/soak-log.md (one row per day; night number counts up on
+# its own unless --night is given). Nothing here is for the repo: the default
+# output folder is outside it. Scheduling: monolith/docs/SOAK_SCHEDULE.md.
 #
-#   bash monolith/scripts/soak-pull.sh [--night N] [--out DIR] [--setup]
+#   bash monolith/scripts/soak-pull.sh [--night N] [--out DIR] [--setup] [--once]
+#     --once    for a scheduled run: do nothing if today is already in soak-log.md
 #     --setup   once per phone boot: grows logcat buffers to 16 MB so a night fits
 #
 # Reads (no root, release build): the app's diag folder in its external files
@@ -14,15 +17,22 @@
 set -euo pipefail
 APP_ID=dev.monolith_v2.strap
 DIAG=/sdcard/Android/data/$APP_ID/files/monolith/diag
-out="$HOME/monolith-soak"; night=""; setup=0
+out="$HOME/monolith-soak"; night=""; setup=0; once=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --night) night=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --setup) setup=1; shift ;;
+    --once) once=1; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
+
+day=$(date +%F)
+log="$out/soak-log.md"
+if [ $once = 1 ] && [ -f "$log" ] && grep -q "^| [^|]* | $day |" "$log"; then
+  echo "$day already pulled ($log)"; exit 0
+fi
 
 command -v adb >/dev/null || { echo "adb not on PATH (Android platform-tools)" >&2; exit 1; }
 [ "$(adb get-state 2>/dev/null || true)" = device ] ||
@@ -33,7 +43,6 @@ if [ $setup = 1 ]; then
   exit 0
 fi
 
-day=$(date +%F)
 dir="$out/$day"
 mkdir -p "$dir"
 sh() { adb shell "$@" 2>&1 | tr -d '\r'; }
@@ -50,6 +59,7 @@ sh dumpsys package "$APP_ID" | grep -E "versionName|versionCode|lastUpdateTime" 
 adb logcat -d -b main,system,crash -v threadtime 2>/dev/null | tr -d '\r' |
   grep -iE "flutter|edge|monolith|$APP_ID|AndroidRuntime|FATAL" > "$dir/logcat.txt" || true
 adb logcat -d -b crash -v threadtime 2>/dev/null | tr -d '\r' > "$dir/logcat-crash.txt" || true
+adb logcat -G 16M >/dev/null 2>&1 || true   # re-arm for tonight in case the phone rebooted
 
 # Drain summary from diag/drains.log ("<epoch ms>\t<local time>" per line).
 drains="$dir/diag/drains.log"
@@ -75,6 +85,13 @@ if [ -s "$drains" ]; then
     gap="$(( gap_min / 60 )) h $(( gap_min % 60 )) min"
   fi
 fi
+if [ ! -f "$log" ]; then
+  printf '%s\n' "# Soak log (local copy, from soak-pull)" "" \
+    "| Night | Date | Last drain (local) | Longest gap | Phone batt used | Strap batt | Bucket | Notes |" \
+    "| --- | --- | --- | --- | --- | --- | --- | --- |" > "$log"
+fi
+logged=0; grep -q "^| [^|]* | $day |" "$log" && logged=1
+[ -n "$night" ] || night=$(( $(grep -cE '^\| [0-9]+ \|' "$log" || true) + 1 - logged ))
 crashes=0
 [ -f "$dir/diag/crash.jsonl" ] && crashes=$(grep -c . "$dir/diag/crash.jsonl" || true)
 exits=$(grep -cE "^\s*ApplicationExitInfo" "$dir/exit-info.txt" || true)
@@ -91,7 +108,13 @@ level=$(awk -F': ' '/^ *level:/ {print $2; exit}' "$dir/phone-battery.txt")
   echo "Exit-info records:   $exits   (exit-info.txt)"
   echo
   echo "SOAK_LOG.md row (fill phone and strap battery by hand):"
-  echo "| ${night:-?} | $day | $last | $gap | | | $bucket | ${crashes} crash lines, ${exits} exits |"
+  row="| $night | $day | $last | $gap | | | $bucket | ${crashes} crash lines, ${exits} exits |"
+  echo "$row"
 } | tee "$dir/summary.txt"
-echo
+row=$(tail -1 "$dir/summary.txt")
+if [ $logged = 1 ]; then
+  echo; echo "$day is already in $log; not appended again"
+else
+  echo "$row" >> "$log"; echo; echo "Row appended to $log"
+fi
 echo "Saved to $dir"
