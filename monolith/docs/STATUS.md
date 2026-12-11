@@ -19,9 +19,9 @@ Addy confirms it on the phone.
 - [ ] **device:** paired, overnight drain landed, Today shows sleep and HRV
 
 ## Phase 2. Trim (N2, N3, N4)
-- [ ] N2 4.0-only pairing list + test
-- [ ] N3 no Firebase (`monolith/features/no-firebase`), 0 firebase classes
-- [ ] N4 permission trim, `monolith/expected-permissions.txt`
+- [x] N2 4.0-only pairing list + test (scan, first-run and sensor lists; `test/monolith/visible_bands_test.dart`)
+- [x] N3 no Firebase (`monolith/features/no-firebase`), 0 firebase classes
+- [x] N4 permission trim, `monolith/expected-permissions.txt`
 - [ ] **device:** pairing shows only WHOOP 4.0; overnight drain OK
 
 ## Phase 3. Data safety (N7, N8, N9)

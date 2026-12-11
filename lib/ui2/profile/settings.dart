@@ -60,6 +60,7 @@ import 'report_issue.dart';
 import 'wearable_numbers.dart' show WearableDisplay, wearableSettingsGroup;
 import '../activity/tiles.dart'
     show liveMapOn, setLiveMapOn, setWorkoutMapOn, workoutMapOn;
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config
 
 /// Unwind the profile stack back to the gate.
 ///
@@ -1630,6 +1631,7 @@ class _NotificationSettingsState extends State<NotificationSettings>
   /// iOS gives no app access to another app's notifications — and the row is
   /// absent rather than disabled there, so there is nothing to explain.
   bool get _relaySupported {
+    if (MonolithConfig.hides(MonolithFeature.notificationRelay)) return false; // MONOLITH-HOOK(N4): listener service removed
     if (defaultTargetPlatform != TargetPlatform.android) return false;
     // It buzzes the band: no band, no row.
     try {

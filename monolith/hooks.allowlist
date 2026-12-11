@@ -13,3 +13,13 @@ README.md                              # P0: Monolith README replaces edge's (me
 .github/FUNDING.yml                    # P0: OpenStrap's donation links; removed
 android/app/build.gradle.kts           # P1: one line applying monolith.gradle
 lib/main.dart                          # P1: MonolithBootstrap.init() before runApp, plus its import
+pubspec.yaml                           # N3: firebase_* packages dropped by apply-no-firebase.sh
+pubspec.lock                           # N3: follows pubspec.yaml after the firebase_* packages go
+lib/telemetry/firebase_bridge.dart     # N3: replaced by edge's own docs/fdroid/firebase_bridge.floss.dart
+lib/firebase_options.dart              # N3: deleted (edge's F-Droid recipe does the same)
+lib/ui2/pairing/add_device_flow.dart   # N2: scan list goes through visibleBands()
+lib/ui2/pairing/pair_band_view.dart    # N2: first-run band list goes through visibleBands()
+lib/ui2/pairing/device_picker.dart     # N2: notify-sensor category list goes through visibleBands()
+lib/ui2/profile/settings.dart          # N4: "Buzz on app notifications" row hidden (listener service removed)
+lib/ui2/profile/connected_apps.dart    # N4: Calendar row and BYOK AI coach row hidden
+lib/ui2/screens/home_screen.dart       # N4: BYOK coach chip on Today hidden

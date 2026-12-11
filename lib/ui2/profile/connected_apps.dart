@@ -12,6 +12,7 @@ import '../../state/vitals_only.dart';
 import '../screens/coach.dart' show CoachSetup, coachSubtitle;
 import '../ui2.dart';
 import 'profile.dart' show SetRow, settingsGroup, goto;
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config
 
 /// Everything OpenStrap connects to, in one list. Each row says whether it is
 /// on and what it does; nothing here is on until the user turns it on.
@@ -311,6 +312,7 @@ class _ConnectedAppsState extends State<ConnectedApps> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x10),
               children: [
+                if (!MonolithConfig.hides(MonolithFeature.byokCoach)) // MONOLITH-HOOK(N4): BYOK coach hidden
                 settingsGroup(c, t('AI'), [
                   SetRow(LucideIcons.sparkles, C.purple, t('AI coach'),
                       sub: coachSubtitle(c) ?? t('Not set up'),
@@ -339,6 +341,7 @@ class _ConnectedAppsState extends State<ConnectedApps> {
                       value: _weather ? on : off,
                       chevron: false,
                       onTap: _tapWeather),
+                  if (!MonolithConfig.hides(MonolithFeature.calendar)) // MONOLITH-HOOK(N4): calendar permission removed
                   SetRow(LucideIcons.calendar, C.indigo, t('Calendar'),
                       sub: t('Lets the coach read your calendar and add events you approve'),
                       value: _calendar ? on : off,

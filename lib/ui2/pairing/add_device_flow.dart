@@ -10,6 +10,7 @@ import '../../ble/hrs_link.dart' show BandCandidate;
 import '../../l10n/app_localizations.dart';
 import 'pair_sheets.dart';
 import 'pair_text.dart' show pairL10n;
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N2): Monolith show/hide config
 
 /// Closing a route alone never proves that an authenticated wearable paired.
 enum BandFlowResult { closed, pairedWearable }
@@ -50,7 +51,8 @@ const Set<String> _ownScreen = {'oura', 'miband234'};
 /// What the "Add a device" scan listens for: every registry entry, the framed
 /// WHOOP bands included, so a WHOOP that advertises only its own band service
 /// still turns up and goes to the band-choice flow.
-List<BandEntry> addDeviceScanEntries() => List.unmodifiable(kBandRegistry);
+List<BandEntry> addDeviceScanEntries() =>
+    List.unmodifiable(visibleBands(kBandRegistry)); // MONOLITH-HOOK(N2): WHOOP 4.0 only
 
 /// What the flow needs from the screen and the radio.
 abstract interface class AddDeviceIo {

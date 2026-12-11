@@ -147,10 +147,13 @@ because changing it after the first install means migrating the database.
 
 **N2: 4.0-only device list.** `lib/monolith/config.dart` exposes
 `List<BandEntry> visibleBands(List<BandEntry> all)`: the WHOOP 4.0 entry
-(`kWhoopGen4`) only when `isMonolith`, otherwise unchanged. Hooks:
-`addDeviceScanEntries()` in `lib/ui2/pairing/add_device_flow.dart` and the
-notify-entry list in `lib/ui2/pairing/device_picker.dart`. The engine and
-`kBandRegistry` stay untouched. Test: `test/monolith/visible_bands_test.dart`.
+(`kWhoopGen4`) only when `isMonolith`, otherwise unchanged. Hooks (edge has
+three lists as of 06a0335): `addDeviceScanEntries()` in
+`lib/ui2/pairing/add_device_flow.dart` (the scan), `firstRunBandEntries()` in
+`lib/ui2/pairing/pair_band_view.dart` (first-run band list) and the
+notify-entry list in `lib/ui2/pairing/device_picker.dart` (sensor categories,
+so chest straps and rings are hidden too). The engine, `kBandRegistry` and
+`kFramedBands` stay untouched. Test: `test/monolith/visible_bands_test.dart`.
 
 **N3: no Firebase.** Edge already maintains the recipe (its F-Droid draft):
 ```bash
@@ -158,7 +161,10 @@ mkdir -p monolith/features && touch monolith/features/no-firebase
 bash monolith/scripts/apply-no-firebase.sh && flutter pub get
 ```
 Allowlist `pubspec.yaml`, `pubspec.lock`, `lib/telemetry/firebase_bridge.dart`,
-`lib/firebase_options.dart`. The sync script re-applies this after every
+`lib/firebase_options.dart`. The script stamps a `MONOLITH-HOOK(N3)` line on the
+copied bridge so the hook guard accepts it. The Firebase Gradle plugins stay
+declared in edge's Gradle files but are applied only when a real
+`google-services.json` exists, which this repo never commits. The sync script re-applies this after every
 upstream merge. ML Kit (`mobile_scanner`, food barcodes) stays unless Addy asks;
 edge's `docs/fdroid/barcode_reader.floss.dart` is the swap if he does.
 
@@ -168,8 +174,12 @@ edge's `docs/fdroid/barcode_reader.floss.dart` is the swap if he does.
   is already off (`ENABLE_SIDELOAD_OTA` defaults false).
 - Remove `READ_CALENDAR`/`WRITE_CALENDAR` and the notification-relay listener
   service, and hide their entry points (BYOK coach and relay are hidden per the
-  spec's defaults) through one `MonolithConfig.hiddenFeatures` check at each
-  menu site that lists them. Each site is a hook.
+  spec's defaults) through one `MonolithConfig.hides(...)` check at each
+  menu site that lists them. Each site is a hook: the relay row
+  (`settings.dart` `_relaySupported`), the Calendar and AI coach rows
+  (`connected_apps.dart`) and the coach chip on Today (`home_screen.dart`).
+  The ECG screen's "analyse with the coach" button stays: it only opens coach
+  setup, and nothing is sent without a key.
 - Keep location (GPS workouts), camera (food barcode), Health Connect, BLE,
   companion, foreground-service and notification permissions.
 Write the resulting list to `monolith/expected-permissions.txt`; from then on
