@@ -24,7 +24,7 @@ Don't touch the applicationId (`dev.monolith_v2.strap`).
 Don't stop for Addy. Pick sensible defaults, write them into the PR, and keep
 going. Device gates are checklists in the PR, not stopping points: merge with
 "Create a merge commit" once CI is green and move to the next phase. Addy runs
-device checklists when he can; a failure comes back as a fix PR.
+device checklists when they can; a failure comes back as a fix PR.
 
 ## Next prompt (Phase 4)
 

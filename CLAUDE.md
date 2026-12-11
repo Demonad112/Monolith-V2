@@ -129,5 +129,5 @@ values only to its caller. Biometric captures never go into this repo.
   `adb shell dumpsys deviceidle whitelist | grep monolith`.
 - Claude Code can't reach the phone. At a device gate, write the exact checklist
   into the PR, merge once CI is green, and carry on with the next phase; don't
-  wait for the device result. Addy runs the checklist when he can, and anything
+  wait for the device result. Addy runs the checklist when they can, and anything
   that fails comes back as a fix PR.
