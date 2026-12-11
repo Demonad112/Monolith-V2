@@ -10,6 +10,7 @@ import '../../ui2/profile/profile.dart' show goto;
 import '../../ui2/theme.dart';
 import '../config.dart';
 import '../firmware_watch.dart';
+import '../background/drain_watch.dart' show kDrainStaleAfter;
 import '../status.dart';
 import 'monolith_settings.dart';
 
@@ -19,6 +20,17 @@ List<(String title, String body)> bannerTexts(MonolithStatus s) => [
         (
           'Uninstall the official WHOOP app',
           'It can update the strap\'s firmware, and no downgrade is known.',
+        ),
+      if (s.drain.stale)
+        (
+          'Strap hasn\'t synced for over ${kDrainStaleAfter.inHours} hours',
+          'Android may have stopped background sync. Tap to see what is '
+              'blocking it.',
+        ),
+      if (s.failingChecks.isNotEmpty)
+        (
+          'Background sync at risk',
+          '${s.failingChecks.map((c) => c.title).join('. ')}. Tap to fix.',
         ),
       if (s.firmwareChange case final f?)
         (

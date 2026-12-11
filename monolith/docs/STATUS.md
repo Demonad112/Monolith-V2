@@ -32,8 +32,8 @@ Addy confirms it on the phone.
 - [ ] **device:** DuckDB row counts match; next-day auto export present
 
 ## Phase 4. Background on One UI (N5)
-- [ ] Battery/bucket/association checks + deep links
-- [ ] Last-drain warning (reusing edge's detectors where they exist)
+- [x] Battery/bucket/association checks + deep links (`lib/monolith/background/`, `MonolithBackground.kt`)
+- [x] Last-drain warning (6 h, on top of edge's 12 h/48 h `StalenessTier`), longest gap in 24 h, `SOAK_LOG.md`
 - [ ] **device:** 7-night soak logged, no gap over 6 h
 
 ## Phase 5. Tasker/KWGT (N6)

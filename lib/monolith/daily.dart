@@ -5,6 +5,8 @@
 // Each pass is cheap when there is nothing to do.
 //
 //  - WHOOP app guard (N8): at app open and once a local day.
+//  - Background checks and last-drain warning (N5): at app open and resume,
+//    hourly, and after each SYNC_COMPLETE.
 //  - Raw export (N7): after each SYNC_COMPLETE (edge's own broadcast after an
 //    offload) and hourly, so a finished day is exported soon after the drain
 //    that finished it.
@@ -14,6 +16,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../data/day_label.dart';
+import 'background/background_checks.dart';
+import 'background/drain_watch.dart';
 import 'export/raw_exporter.dart';
 import 'platform/monolith_channels.dart';
 import 'whoop_guard.dart';
@@ -40,6 +44,7 @@ class MonolithDaily with WidgetsBindingObserver {
     _started = true;
     WidgetsBinding.instance.addObserver(this);
     MonolithChannels.onSyncComplete = (_) {
+      unawaited(DrainWatch.check());
       _syncTimer?.cancel();
       _syncTimer = Timer(afterSyncDelay, () => unawaited(_export()));
     };
@@ -48,6 +53,7 @@ class MonolithDaily with WidgetsBindingObserver {
       _timer = Timer.periodic(period, (_) => unawaited(tick()));
     });
     unawaited(_guard(force: true)); // app open
+    unawaited(_background());
   }
 
   /// Stops the timers and the lifecycle observer.
@@ -61,12 +67,21 @@ class MonolithDaily with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_guard(force: true));
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_guard(force: true));
+      unawaited(_background()); // back from a settings page the checks opened
+    }
   }
 
   Future<void> tick() async {
     await _guard();
+    await _background();
     await _export();
+  }
+
+  Future<void> _background() async {
+    await BackgroundChecks.run();
+    await DrainWatch.check();
   }
 
   Future<void> _guard({bool force = false}) async {

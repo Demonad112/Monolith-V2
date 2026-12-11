@@ -13,6 +13,8 @@ import '../../data/day_label.dart';
 import '../../ui2/grammar.dart';
 import '../../ui2/profile/profile.dart' show SetRow, goto, settingsGroup;
 import '../../ui2/theme.dart';
+import '../background/background_checks.dart';
+import '../background/models.dart';
 import '../config.dart';
 import '../db/monolith_db.dart';
 import '../export/raw_exporter.dart';
@@ -24,9 +26,20 @@ import '../whoop_guard.dart';
 List<Widget> monolithSettingsRows(BuildContext c) => [
       if (MonolithConfig.active)
         SetRow(LucideIcons.shieldCheck, C.teal, 'Monolith',
-            sub: 'Raw export, firmware watch, WHOOP app guard',
+            sub: 'Background sync, raw export, firmware watch, WHOOP app guard',
             onTap: () => goto(c, const MonolithSettings())),
     ];
+
+String _gap(Duration d) =>
+    d.inHours > 0 ? '${d.inHours} h ${d.inMinutes % 60} min' : '${d.inMinutes} min';
+
+(IconData, Color) _look(CheckState s) => switch (s) {
+      CheckState.ok => (LucideIcons.circleCheck, C.green),
+      CheckState.warn => (LucideIcons.triangleAlert, C.orange),
+      CheckState.fail => (LucideIcons.circleX, C.red),
+      CheckState.unknown => (LucideIcons.circleHelp, C.n500),
+      CheckState.manual => (LucideIcons.info, C.n500),
+    };
 
 String _when(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -50,6 +63,7 @@ class _MonolithSettingsState extends State<MonolithSettings> {
   void initState() {
     super.initState();
     unawaited(_load());
+    unawaited(BackgroundChecks.run());
   }
 
   Future<void> _load() async {
@@ -124,6 +138,30 @@ class _MonolithSettingsState extends State<MonolithSettings> {
               builder: (c, _) => ListView(
                 padding: const EdgeInsets.fromLTRB(S.x4, 0, S.x4, S.x10),
                 children: [
+                  settingsGroup(c, 'Background sync', [
+                    SetRow(LucideIcons.refreshCw,
+                        s.drain.stale ? C.red : C.teal, 'Last drain',
+                        value: switch (s.drain.lastMs) {
+                          final ms? => _when(ms),
+                          null => '—',
+                        },
+                        sub: 'A completed offload from the strap',
+                        chevron: false),
+                    SetRow(LucideIcons.timer, C.teal, 'Longest gap, last 24 h',
+                        value: switch (s.drain.longestGap24h) {
+                          final g? => _gap(g),
+                          null => '—',
+                        },
+                        sub: 'Over 6 h means background sync stalled',
+                        chevron: false),
+                    for (final k in s.backgroundChecks)
+                      SetRow(_look(k.state).$1, _look(k.state).$2, k.title,
+                          sub: k.detail,
+                          chevron: k.fix != BackgroundFix.none,
+                          onTap: k.fix == BackgroundFix.none
+                              ? null
+                              : () => unawaited(BackgroundChecks.apply(k.fix))),
+                  ]),
                   settingsGroup(c, 'Raw export', [
                     SetRow(LucideIcons.archive, C.teal, 'Export finished days now',
                         sub: 'Every day not yet exported automatically. Raw rows '

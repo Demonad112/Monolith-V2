@@ -50,7 +50,9 @@ object MonolithChannels {
                             .getLong(KEY_LAST_SYNC, -1L)
                         result.success(if (v < 0) null else v)
                     }
-                    else -> result.notImplemented()
+                    else -> if (!MonolithBackground.handle(app, call, result)) {
+                        result.notImplemented()
+                    }
                 }
             } catch (e: Exception) {
                 result.error("monolith", e.message, null)
@@ -87,6 +89,7 @@ object MonolithChannels {
                 val now = System.currentTimeMillis()
                 ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putLong(KEY_LAST_SYNC, now).apply()
+                MonolithBackground.recordDrain(ctx, now) // N5: longest-gap history
                 main.post {
                     try {
                         current?.invokeMethod("syncComplete", now)

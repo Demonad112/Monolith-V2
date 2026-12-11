@@ -42,4 +42,20 @@ class MonolithChannels {
   /// UTC epoch ms of the last SYNC_COMPLETE seen natively, or null if none.
   static Future<int?> lastSyncCompleteMs() =>
       channel.invokeMethod<int>('lastSyncCompleteMs');
+
+  /// N5: raw background facts from Kotlin (`sdk`, `manufacturer`,
+  /// `standbyBucket`, `associations`, `notificationsEnabled`); each value is
+  /// null when the OS can't report it.
+  static Future<Map<String, Object?>> backgroundState() async =>
+      (await channel.invokeMapMethod<String, Object?>('backgroundState')) ??
+      const {};
+
+  /// N5: opens a settings page for this app ("app", "notifications",
+  /// "batteryList"). Returns the page that opened, or "none".
+  static Future<String?> openSettings(String target) =>
+      channel.invokeMethod<String>('openSettings', {'target': target});
+
+  /// N5: UTC epoch ms of recent SYNC_COMPLETE broadcasts, oldest first.
+  static Future<List<int>> drainHistoryMs() async =>
+      (await channel.invokeListMethod<int>('drainHistoryMs')) ?? const [];
 }

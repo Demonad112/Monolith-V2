@@ -26,24 +26,19 @@ going. Device gates are checklists in the PR, not stopping points: merge with
 "Create a merge commit" once CI is green and move to the next phase. Addy runs
 device checklists when they can; a failure comes back as a fix PR.
 
-## Next prompt (Phase 4)
+## Next prompt (Phase 5)
 
-Phase 3 is on `main` (PR #8); STATE.md lists what exists. The Gate 3 device
-checklist is in PR #8 and is Addy's.
+Phase 4 is on `main`; STATE.md lists what exists. Gate 4 (7-night soak,
+`monolith/docs/SOAK_LOG.md`) is Addy's.
 
-> Do Phase 4 (One UI background hardening, N5) from PLAN.md. Read CLAUDE.md,
-> STATE.md, AGENTS.md §3 and PLAN.md "Phase 4". Before writing anything, read
-> what edge already has (`rg -n 'EmptySyncTracker|StuckStrapDetector' lib`, its
-> notifications) and extend rather than duplicate. Add the Kotlin checks to
-> `MonolithChannels` (battery optimisation, background restriction, standby
-> bucket, companion association, notifications allowed) with deep links to the
-> app's battery page, falling back to ACTION_APPLICATION_DETAILS_SETTINGS. The
-> last-drain warning reads `last_sync_complete_ms`, which MonolithChannels
-> already records on SYNC_COMPLETE, and fires through NotificationCenter.emit
-> when the last drain is over 6 hours old while the strap is associated. Show
-> the checks and "longest gap in the last 24 h" on the Monolith settings screen.
-> Add `monolith/docs/SOAK_LOG.md` from PLAN's appendix. Tests in test/monolith
-> (and JVM tests in android/app/src/testMonolith/ where the logic is Kotlin).
-> Then make guards analyze test-overlay, push, open a draft PR, get CI green,
-> tick STATUS.md, update STATE.md and this file, put the Gate 4 soak checklist
-> in the PR, merge with a merge commit and go on to Phase 5.
+> Do Phase 5 (Tasker/KWGT feed, N6) from PLAN.md. Read CLAUDE.md, STATE.md,
+> AGENTS.md §3 and PLAN.md "Phase 5". Check the current Tasker Plugin Library
+> version on Maven Central before adding it in `monolith.gradle` (a new Gradle
+> dependency is flavour-only; a new Dart package needs an ADR). Values come from
+> edge's widget snapshot read in Kotlin; absent is an empty value plus a reason,
+> never 0. `%mono_last_sync` can read `drain_history_ms` / `last_sync_complete_ms`
+> from the `monolith` prefs (Phase 4). Opt-in, returns values only to its caller,
+> no implicit broadcast. JVM tests in android/app/src/testMonolith/ (wire the
+> source set in monolith.gradle), `monolith/docs/KWGT.md`. Then make guards
+> analyze test-overlay, draft PR, CI green, tick STATUS.md, update STATE.md and
+> this file, Gate 5 checklist in the PR, merge with a merge commit.
