@@ -25,10 +25,10 @@ Addy confirms it on the phone.
 - [ ] **device:** pairing shows only WHOOP 4.0; overnight drain OK
 
 ## Phase 3. Data safety (N7, N8, N9)
-- [ ] `monolith.db` + settings screen + banners + platform channel
-- [ ] N9 firmware log and alert (gen4 HELLO hook)
-- [ ] N8 WHOOP app guard
-- [ ] N7 raw export, manual and automatic, manifest + hashes
+- [x] `monolith.db` + settings screen + banners + platform channel
+- [x] N9 firmware log and alert (gen4 HELLO hook)
+- [x] N8 WHOOP app guard
+- [x] N7 raw export, manual and automatic, manifest + hashes
 - [ ] **device:** DuckDB row counts match; next-day auto export present
 
 ## Phase 4. Background on One UI (N5)

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 2a merged via PR #6; Phase 3 in progress on `claude/phase-3-data-safety`, draft, untested on device). Tick-box progress lives in
+Last updated 2026-12-11 (Phase 3 done in PR #8, which supersedes draft PR #7; Gate 3 device checklist pending with Addy; next is Phase 4). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -52,10 +52,11 @@ while the repo stays public (ADR 0005).
 - Any APK installed before this (debug-signed) needs one uninstall; from here on
   every build installs over the last.
 
-## Phase 3 (branch `claude/phase-3-data-safety`, draft PR, work in progress)
+## Phase 3 (PR #8, branch `claude/project-thread-ylp4lt`)
 
-Code written; `make guards analyze test-overlay` green (12 existing tests);
-**no Phase 3 tests yet and no CI run yet**.
+Started as draft PR #7 (`claude/phase-3-data-safety`, close it once #8 is
+merged). Overlay tests 44 (32 new; 2 DST tests skip in UTC and run in CI's
+second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 - `lib/monolith/db/monolith_db.dart`: `monolith.db`, v1 ladder,
   `mono_firmware_log` and `mono_export_log`.
 - N9 `firmware_watch.dart` + `hooks.dart`: `MonolithHooks.onGen4Hello(h)` hooked
@@ -77,8 +78,12 @@ Code written; `make guards analyze test-overlay` green (12 existing tests);
 - UI: `ui/monolith_settings.dart` (export, firmware history, guard, about) via
   a row in Settings > Data; `ui/banners.dart` on Today.
 - Kotlin: `android/app/src/monolith/kotlin/wtf/openstrap/openstrap_edge/MonolithChannels.kt`
-  (edge's package, so the EdgeApplication hook is one line). Not compiled yet:
-  no Android SDK in this session; first CI `apk` run will tell.
+  (edge's package, so the EdgeApplication hook is one line). The SYNC_COMPLETE
+  receiver is `RECEIVER_NOT_EXPORTED` on API 33+ and reports to the newest
+  engine's channel; it also stores `last_sync_complete_ms` (Phase 4 reads it).
+- Empty days: the automatic export skips a finished day with no rows and never
+  logs it, so late rows still get exported; a manual range writes header-only
+  CSVs for empty days inside it (`covered_s: 0`). Decided in PR #8, tested.
 - New hooks: `ble_engine.dart`, `EdgeApplication.kt`; extra lines in
   `home_screen.dart`, `settings.dart`. All allowlisted.
 
@@ -107,14 +112,12 @@ Code written; `make guards analyze test-overlay` green (12 existing tests);
 
 ## Next, in order
 
-1. **Claude Code, Phase 3 remaining** (see HANDOFF.md): overlay tests
-   (`monolith_db`, firmware baseline/change, guard daily dedupe with fake
-   package check, export manifest/hashes/empty-not-zero/DST, build_info pins
-   vs pubspec.lock), CI green including the Kotlin compile and
-   `apk-report.sh` (the `<queries>` entry adds no permission), tick STATUS.md,
-   Gate 3 checklist in the PR.
-2. **Addy, device (Gates 1 and 2 together):** install the signed release APK
-   from `main`'s CI artifact; checklist in the Phase 2 PR.
+1. **Claude Code, Phase 4** (prompt in HANDOFF.md): One UI background checks
+   (N5), last-drain warning reusing edge's detectors, soak log template.
+   Device gates don't stop the work: write the checklist, merge on green,
+   carry on.
+2. **Addy, device:** Gates 1 and 2 (checklist in the Phase 2 PR) and Gate 3
+   (checklist in PR #8), with the signed release APK from `main`'s CI artifact.
 
 ## Build environment (cloud)
 

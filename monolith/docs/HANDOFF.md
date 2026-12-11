@@ -19,25 +19,31 @@ CI builds a release APK signed with the committed personal key (ADR 0005) on
 every run (about 10 minutes, mostly the NDK and Gradle).
 Don't touch the applicationId (`dev.monolith_v2.strap`).
 
-## Next prompt (finish Phase 3)
+## How to work
 
-Phase 3 code is on `claude/phase-3-data-safety` (draft PR); STATE.md lists
-what exists. Flutter here came from `setup-toolchain.sh` (no Android SDK, so
-Kotlin compiles only in CI).
+Don't stop for Addy. Pick sensible defaults, write them into the PR, and keep
+going. Device gates are checklists in the PR, not stopping points: merge with
+"Create a merge commit" once CI is green and move to the next phase. Addy runs
+device checklists when he can; a failure comes back as a fix PR.
 
-> Finish Phase 3 on claude/phase-3-data-safety. Read CLAUDE.md, STATE.md
-> ("Phase 3"), AGENTS.md §3. Write test/monolith tests with sqflite_common_ffi
-> and test seams already in the code (MonolithDb.debugFactory/debugPath,
-> FirmwareWatch.notify, WhoopGuard.isInstalled/notify,
-> RawExporter.source/publish/meta/staging): monolith.db ladder; firmware
-> baseline, unchanged, change, restore and acknowledge; guard notifies once per
-> day and not when absent; export row counts, per-file and zip SHA-256,
-> empty-not-zero cells, events ts_ms from ts seconds, DST day length (skip
-> unless TZ has DST); build_info.dart SHAs equal pubspec.lock resolved-refs.
-> Then make guards analyze test-overlay, push, get CI green (Kotlin compile,
-> apk-report permissions unchanged), tick STATUS.md Phase 3 boxes, update
-> STATE.md, put the Gate 3 device checklist in the PR.
+## Next prompt (Phase 4)
 
-Open questions for review: auto export skips days with zero rows (nothing
-logged, re-checked each pass); manual export of a range writes empty CSVs for
-empty days inside it.
+Phase 3 is on `main` (PR #8); STATE.md lists what exists. The Gate 3 device
+checklist is in PR #8 and is Addy's.
+
+> Do Phase 4 (One UI background hardening, N5) from PLAN.md. Read CLAUDE.md,
+> STATE.md, AGENTS.md §3 and PLAN.md "Phase 4". Before writing anything, read
+> what edge already has (`rg -n 'EmptySyncTracker|StuckStrapDetector' lib`, its
+> notifications) and extend rather than duplicate. Add the Kotlin checks to
+> `MonolithChannels` (battery optimisation, background restriction, standby
+> bucket, companion association, notifications allowed) with deep links to the
+> app's battery page, falling back to ACTION_APPLICATION_DETAILS_SETTINGS. The
+> last-drain warning reads `last_sync_complete_ms`, which MonolithChannels
+> already records on SYNC_COMPLETE, and fires through NotificationCenter.emit
+> when the last drain is over 6 hours old while the strap is associated. Show
+> the checks and "longest gap in the last 24 h" on the Monolith settings screen.
+> Add `monolith/docs/SOAK_LOG.md` from PLAN's appendix. Tests in test/monolith
+> (and JVM tests in android/app/src/testMonolith/ where the logic is Kotlin).
+> Then make guards analyze test-overlay, push, open a draft PR, get CI green,
+> tick STATUS.md, update STATE.md and this file, put the Gate 4 soak checklist
+> in the PR, merge with a merge commit and go on to Phase 5.
