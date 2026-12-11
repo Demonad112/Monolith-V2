@@ -86,6 +86,7 @@ import 'health_screen.dart' show skinTempText;
 import 'metric_detail.dart';
 import 'readiness_detail.dart';
 import 'sleep_detail.dart';
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config
 
 // ═══════════════════ shared plumbing ═══════════════════
 
@@ -3203,7 +3204,7 @@ class _HomeScreenState extends State<HomeScreen> with RevisionReload {
           alarmDoor(c, a.$1, a.$2),
         ],
       // The coach, set up or not, on every ordinary or bare today.
-      if (isToday) ...[
+      if (isToday && !MonolithConfig.hides(MonolithFeature.byokCoach)) ...[ // MONOLITH-HOOK(N4): BYOK coach hidden
         const SizedBox(height: S.x4),
         coachChip(c),
       ],

@@ -14,10 +14,11 @@ import 'pair_sheets.dart';
 import 'pair_text.dart';
 import 'pair_widgets.dart';
 import 'whoop_firmware_warning.dart';
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N2): Monolith show/hide config
 
 /// The devices the first run offers as the main band, in registry order.
 List<BandEntry> firstRunBandEntries() => [
-  for (final e in kBandRegistry)
+  for (final e in visibleBands(kBandRegistry)) // MONOLITH-HOOK(N2): WHOOP 4.0 only
     if (e.canBeMainDevice) e,
 ];
 

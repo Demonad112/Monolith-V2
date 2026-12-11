@@ -10,6 +10,7 @@ set -euo pipefail
 if git ls-files -u -- pubspec.yaml | grep -q .; then git checkout --theirs -- pubspec.yaml; fi
 sed -i '/^  firebase_[a-z_]*:/d' pubspec.yaml
 cp docs/fdroid/firebase_bridge.floss.dart lib/telemetry/firebase_bridge.dart
+sed -i '1i // MONOLITH-HOOK(N3): copied from docs/fdroid/firebase_bridge.floss.dart by monolith/scripts/apply-no-firebase.sh' lib/telemetry/firebase_bridge.dart
 git rm -q -f --ignore-unmatch -- lib/firebase_options.dart 2>/dev/null || true
 rm -f lib/firebase_options.dart
 git add pubspec.yaml lib/telemetry/firebase_bridge.dart

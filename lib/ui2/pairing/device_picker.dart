@@ -71,6 +71,7 @@ import '../profile/devices.dart'
         sensorIcon;
 import '../profile/pair_sensor.dart' show PairSensorScreen;
 import '../profile/profile.dart' show SetRow;
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N2): Monolith show/hide config
 
 /// Refreshes the sensor list once a pairing has been SAVED. The pairing is
 /// already durable here, so a failing refresh must not surface as "could not
@@ -146,7 +147,8 @@ class _DevicePickerScreenState extends State<DevicePickerScreen>
   String? _busy;
 
   static List<BandEntry> get _notifyEntries =>
-      kBandRegistry.where((e) => !e.isFramed).toList(growable: false);
+      visibleBands(kBandRegistry) // MONOLITH-HOOK(N2): no other sensors offered
+          .where((e) => !e.isFramed).toList(growable: false);
 
   @override
   void initState() {

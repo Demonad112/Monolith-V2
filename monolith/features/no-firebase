@@ -1,0 +1,2 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# N3: present = build without Firebase. sync-upstream.sh re-runs apply-no-firebase.sh after every upstream merge.
