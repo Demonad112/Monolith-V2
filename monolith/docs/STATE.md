@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (end of Phase 1). Tick-box progress lives in
+Last updated 2026-12-11 (Phase 2 PR open; Phase 2a signing blocked, see below). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -18,6 +18,31 @@ Last updated 2026-12-11 (end of Phase 1). Tick-box progress lives in
   aren't valid in an applicationId), label "Monolith", placeholder slab icon,
   `lib/monolith/monolith.dart` (`isMonolith`, `MonolithBootstrap.init()`), and
   two hooks: `android/app/build.gradle.kts`, `lib/main.dart`.
+
+## Phase 2 (branch `claude/phase-2-trim`, one PR)
+
+- **N2:** `lib/monolith/config.dart` `visibleBands()` filters edge's three
+  pairing lists (scan, first-run band list, sensor categories) to WHOOP 4.0.
+  Chest straps, rings and WHOOP 5/MG are hidden too; `kBandRegistry` and the
+  engine are untouched.
+- **N3:** `monolith/features/no-firebase` on. `apply-no-firebase.sh` (now stamps
+  a hook marker on the copied bridge) dropped 4 `firebase_*` packages and
+  `lib/firebase_options.dart`. Local release APK: 0 `com/google/firebase` packages.
+- **N4:** flavour manifest removes `REQUEST_INSTALL_PACKAGES`, ota_update's
+  provider, receiver and library permissions (`INSTALL_PACKAGES`,
+  `ACCESS_WIFI_STATE`, `READ/WRITE_EXTERNAL_STORAGE`), `READ/WRITE_CALENDAR`
+  and the notification listener. `MonolithConfig.hides()` closes the relay row,
+  the Calendar and AI coach rows in Connected apps, and the coach chip on Today.
+  50 permissions remain, pinned in `monolith/expected-permissions.txt`.
+- 10 new hooks (19 upstream files touched, all allowlisted). Overlay tests 12/12;
+  30 edge pairing/telemetry/F-Droid-seam test files (488 tests) pass locally.
+
+## Phase 2a (personal signing key): blocked
+
+Addy asked to commit a personal keystore, but the repo is **public**
+(checked 2026-12-11), so nothing was pushed. Make the repo private (or decide to
+accept a public key), then run Phase 2a. Until then CI builds debug-signed APKs
+whose key changes per runner, which can't install over each other.
 
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 
@@ -44,20 +69,21 @@ Last updated 2026-12-11 (end of Phase 1). Tick-box progress lives in
 
 ## Next, in order
 
-1. Get edge's full suite green on `main` after PR #4 (one manual monolith-ci
-   run with "full suite"). Any failure that also fails on Demonad112/Edge is
-   upstream's, not ours.
-2. **Addy:** create the release keystore and the four repo secrets
-   (`MONOLITH_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-   `ANDROID_KEY_PASSWORD`); see PLAN.md "Signing". Two offline copies of the `.jks`.
-   Make it on your own machine, not in a cloud session.
-3. **Addy, device (Gate 1):** install the release-signed APK from the next `main`
-   build, onboard, pair the WHOOP 4.0, accept the companion prompt, battery
-   Unrestricted. After one night: overnight drain landed without opening the
-   app; Today shows sleep and HRV. Tick the device box in STATUS.md.
-4. **Claude Code:** Phase 2 (N2 4.0-only pairing, N3 no Firebase, N4 permission
-   trim). The code can start while step 3's night runs; don't release it until
-   Gate 1 passed. Prompt is in `HANDOFF.md`.
+1. **Addy:** repo visibility. Private → Phase 2a commits the personal keystore
+   (prompt in `HANDOFF.md`). Staying public → keep the secrets route (PLAN "Signing").
+2. **Addy, device (Gates 1 and 2 together):** install the signed APK from `main`
+   once signing exists; checklist in the Phase 2 PR.
+3. **Claude Code:** Phase 3 (data safety: `monolith.db`, settings screen, N9, N8, N7).
+
+## Build environment (cloud)
+
+Environment "Monolith V2" was fixed on 2026-12-11: `ANDROID_HOME=/opt/android-sdk`,
+setup script installs JDK 17, Flutter 3.41.6 at `/root/flutter`, SDK 36 +
+NDK 28.2.13676358, and a Gradle init script that serves Maven Central from
+Google's GCS mirror (Maven Central returns 429 to this sandbox) without hiding
+the Gradle plugin portal. A local `flutter build apk --flavor monolith --release`
+works (about 9 minutes cold, 2 warm). The env PATH still lists
+`/root/Android/Sdk/...` (sessions can't set PATH; fix it in Settings).
 
 ## Decisions in force
 
