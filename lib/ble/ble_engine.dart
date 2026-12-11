@@ -48,6 +48,7 @@ import '../data/models.dart';
 import '../platform/tasker_bridge.dart';
 import '../sync/paired_device.dart' show cleanDeviceLabel;
 import '../sync/sync_policy.dart';
+import '../monolith/hooks.dart'; // MONOLITH-HOOK(N9): overlay hook entry points
 import 'adapters/_registry.dart';
 import 'android_native_name.dart';
 import 'ble_state.dart';
@@ -6342,6 +6343,7 @@ class BleEngine {
       if (h.batteryPct != null) _batterySession = _session;
       state.wristOn = h.wristOn ?? state.wristOn;
       onState(state);
+      MonolithHooks.onGen4Hello(h); // MONOLITH-HOOK(N9): record 4.0 firmware build (fire-and-forget)
     }
     // gen5's GET_HELLO (opcode 145) has its own layout, now decoded in full
     // against the revision-1 body map — battery, charge state, the

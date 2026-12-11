@@ -55,6 +55,7 @@ class EdgeApplication : Application() {
             // exist even when no Activity is attached (headless calls like
             // EdgeTracking.start must work).
             NativeChannels.register(engine, app)
+            MonolithChannels.register(engine, app) // MONOLITH-HOOK(P3): overlay platform channel
             engine.dartExecutor.executeDartEntrypoint(
                 DartExecutor.DartEntrypoint.createDefault()
             )

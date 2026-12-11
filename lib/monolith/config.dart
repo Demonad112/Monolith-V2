@@ -35,11 +35,12 @@ class MonolithConfig {
   @visibleForTesting
   static bool? debugFlavorOverride;
 
-  static bool get _active => debugFlavorOverride ?? isMonolith;
+  /// Whether the overlay is on: the Monolith flavour, or a test override.
+  static bool get active => debugFlavorOverride ?? isMonolith;
 
   /// What the flavour hides. Empty outside the flavour.
   static Set<MonolithFeature> get hiddenFeatures =>
-      _active ? MonolithFeature.values.toSet() : const <MonolithFeature>{};
+      active ? MonolithFeature.values.toSet() : const <MonolithFeature>{};
 
   /// Whether [f] is hidden in this build. The one check every hook calls.
   static bool hides(MonolithFeature f) => hiddenFeatures.contains(f);
@@ -48,6 +49,6 @@ class MonolithConfig {
 /// N2: the bands a pairing list may offer. In the Monolith flavour only the
 /// WHOOP 4.0 entry of [all] survives (empty if [all] has none, e.g. the
 /// notify-only sensor list); otherwise [all] unchanged. Order is preserved.
-List<BandEntry> visibleBands(List<BandEntry> all) => MonolithConfig._active
+List<BandEntry> visibleBands(List<BandEntry> all) => MonolithConfig.active
     ? List<BandEntry>.unmodifiable(all.where((e) => e.id == kWhoopGen4.id))
     : all;

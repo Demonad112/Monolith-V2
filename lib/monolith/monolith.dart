@@ -10,6 +10,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'daily.dart';
+import 'firmware_watch.dart';
+import 'platform/monolith_channels.dart';
+
 /// The Gradle product flavour that builds Monolith (android/app/monolith.gradle).
 const String kMonolithFlavor = 'monolith';
 
@@ -61,8 +65,18 @@ class MonolithBootstrap {
       await body();
       return;
     }
-    // Phase 1 has nothing to start yet. Later phases register their overlay
-    // services here (monolith.db, banners, export scheduler).
+    // Kept short: this runs before the first frame. The work starts later.
+    MonolithChannels.listen();
+    unawaited(_startServices());
+  }
+
+  static Future<void> _startServices() async {
+    try {
+      await FirmwareWatch.restore();
+    } catch (e) {
+      debugPrint('[monolith] firmware restore failed: $e');
+    }
+    MonolithDaily.instance.start();
   }
 
   @visibleForTesting
