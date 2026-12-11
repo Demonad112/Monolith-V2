@@ -22,6 +22,7 @@ import 'package:workmanager/workmanager.dart';
 import 'dart:async';
 import 'dart:io';
 import 'compute/background_derivation.dart' show kHeavyDeriveTaskName, kSyncTaskName;
+import 'monolith/monolith.dart'; // MONOLITH-HOOK(P1): overlay entry point
 
 /// Ceiling on every pre-runApp platform-channel await. Each one is guarded
 /// against THROWING, but a channel call that simply never completes (seen in
@@ -193,6 +194,8 @@ Future<void> main() async {
               debugPrint('[main] CoachConfig.load failed/timed out: $e'),
         ),
   );
+
+  await MonolithBootstrap.init(); // MONOLITH-HOOK(P1): overlay startup
 
   runApp(
     MultiProvider(
