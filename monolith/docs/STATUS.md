@@ -4,10 +4,10 @@ Tick boxes in the same PR as the work. A **device** gate is ticked only after
 Addy confirms it on the phone.
 
 ## Phase 0. Bootstrap
-- [ ] Toolchain works in the session (or noted as blocked; CI used instead)
-- [ ] `bootstrap.sh` run and committed
-- [ ] Edge imported with full history (`sync-upstream.sh --initial`)
-- [ ] Guards, analyze and smoke tests pass locally
+- [x] Toolchain works in the session (or noted as blocked; CI used instead)
+- [x] `bootstrap.sh` run and committed
+- [x] Edge imported with full history (`sync-upstream.sh --initial`)
+- [x] Guards, analyze and smoke tests pass locally
 - [ ] PR merged with a merge commit; CI green incl. full upstream suite
 - [ ] Release keystore and repo secrets created (Addy)
 
