@@ -11,5 +11,5 @@ README.md                              # P0: Monolith README replaces edge's (me
 .github/workflows/star-history.yml     # P0: commits to the repo weekly; removed
 .github/workflows/test.yml             # P0: replaced by monolith-ci.yml (costly on a private repo)
 .github/FUNDING.yml                    # P0: OpenStrap's donation links; removed
-android/app/build.gradle.kts           # P1: one line applying monolith.gradle.kts
-lib/main.dart                          # P1: MonolithBootstrap.init() before runApp
+android/app/build.gradle.kts           # P1: one line applying monolith.gradle
+lib/main.dart                          # P1: MonolithBootstrap.init() before runApp, plus its import

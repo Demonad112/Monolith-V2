@@ -8,13 +8,13 @@ Addy confirms it on the phone.
 - [x] `bootstrap.sh` run and committed
 - [x] Edge imported with full history (`sync-upstream.sh --initial`)
 - [x] Guards, analyze and smoke tests pass locally
-- [ ] PR merged with a merge commit; CI green incl. full upstream suite
+- [ ] PR merged with a merge commit; CI green incl. full upstream suite (merged 2026-12-11 as `65ec4d2`; CI not run yet, see STATE.md)
 - [ ] Release keystore and repo secrets created (Addy)
 
 ## Phase 1. Flavour and first install (N1 minimum)
-- [ ] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed
-- [ ] Flavour manifest label; icon in place
-- [ ] `lib/monolith/monolith.dart` + main.dart hook + test
+- [x] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed (`dev.monolith_v2.strap`, 2026-12-11)
+- [x] Flavour manifest label; icon in place
+- [x] `lib/monolith/monolith.dart` + main.dart hook + test
 - [ ] CI release-signed APK artifact
 - [ ] **device:** paired, overnight drain landed, Today shows sleep and HRV
 

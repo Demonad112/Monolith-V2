@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Monolith flavour: app identity on top of edge's android {} block.
+// Applied from android/app/build.gradle.kts (MONOLITH-HOOK(P1)). Groovy so it
+// can use the android {} DSL without touching edge's Kotlin script further.
+// Every build passes --flavor monolith (the Makefile and CI do).
+//
+// Never change applicationId after the first install: edge sets
+// allowBackup=false, so a new id is a new app with an empty database.
+android {
+    flavorDimensions.add("brand")
+    productFlavors {
+        monolith {
+            dimension = "brand"
+            applicationId = "dev.monolith_v2.strap"   // Addy asked for "dev.monolith-V2.strap"; hyphens are invalid in an applicationId
+            resValue "string", "app_name", "Monolith"
+        }
+    }
+}
