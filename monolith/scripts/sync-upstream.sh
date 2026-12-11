@@ -35,7 +35,7 @@ done
 [ -n "$url" ] || url=https://github.com/Demonad112/Edge.git
 
 # Paths edge ships that this repo removes (see hooks.allowlist), plus any
-# upstream workflow that is not ours.
+# upstream workflow that is not ours (except build.yml, kept for edge's tests).
 REMOVED=(.github/FUNDING.yml)
 
 remove_upstream_only() {
@@ -45,7 +45,8 @@ remove_upstream_only() {
     fi
   done
   for f in $(git ls-files -- '.github/workflows/*' ; git ls-files -u -- '.github/workflows/*' | awk '{print $4}'); do
-    case "$(basename "$f")" in monolith-*) ;; *) git rm -q -f --ignore-unmatch -- "$f" 2>/dev/null || true; rm -f -- "$f" ;; esac
+    # build.yml stays (edge's tests read it), with its tag trigger hooked off.
+    case "$(basename "$f")" in monolith-*|build.yml) ;; *) git rm -q -f --ignore-unmatch -- "$f" 2>/dev/null || true; rm -f -- "$f" ;; esac
   done
 }
 

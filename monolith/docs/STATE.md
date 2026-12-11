@@ -11,7 +11,8 @@ Last updated 2026-12-11 (end of Phase 1). Tick-box progress lives in
   commit (`65ec4d2`), so later upstream syncs have a merge base.
 - Scaffolding: `CLAUDE.md`, `Makefile`, docs, ADRs, guard and sync scripts,
   `.github/workflows/monolith-ci.yml` and `monolith-release.yml`, `.claude/settings.json`.
-  Edge's own workflows and `FUNDING.yml` are removed.
+  Edge's own workflows and `FUNDING.yml` are removed, except `build.yml`, which
+  stays (edge's tests read it) with its tag trigger hooked off.
 - Phase 1 (PR #2): `monolith` product flavour with applicationId
   **`dev.monolith_v2.strap`** (Addy asked for `dev.monolith-V2.strap`; hyphens
   aren't valid in an applicationId), label "Monolith", placeholder slab icon,
@@ -35,14 +36,16 @@ Last updated 2026-12-11 (end of Phase 1). Tick-box progress lives in
   `package: name='dev.monolith_v2.strap'` and `application-label:'Monolith'`,
   so the flavour Gradle file works.
 - **No release-signed APK yet**: it needs the signing secrets (step 2 below).
-- **Edge's full test suite** hasn't run on this repo yet. Run it once from the
-  Actions tab (monolith-ci, Run workflow, tick "full suite") or wait for the
-  Monday schedule.
+- **Edge's full test suite** first ran on `main` on 2026-12-11: 2,166 passed,
+  4 skipped, 1 failed. The failure was ours: `test/release_prerelease_tag_policy_test.dart`
+  reads `.github/workflows/build.yml`, which Phase 0 had deleted. PR #4 keeps
+  that file with its tag trigger replaced by `workflow_dispatch`. Confirm with
+  the next full run.
 
 ## Next, in order
 
-1. Get edge's full suite green on `main` (one manual monolith-ci run with
-   "full suite"). Any failure there that also fails on Demonad112/Edge is
+1. Get edge's full suite green on `main` after PR #4 (one manual monolith-ci
+   run with "full suite"). Any failure that also fails on Demonad112/Edge is
    upstream's, not ours.
 2. **Addy:** create the release keystore and the four repo secrets
    (`MONOLITH_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
