@@ -33,6 +33,7 @@ object MonolithChannels {
 
     fun register(engine: FlutterEngine, context: Context) {
         val app = context.applicationContext
+        MonolithDiag.install(app) // crash log + exit reasons, once per process
         val channel = MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL)
         channel.setMethodCallHandler { call, result ->
             try {

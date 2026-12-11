@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../data/day_label.dart';
+import '../../ui2/activity/share.dart' show shareOrigin;
 import '../../ui2/grammar.dart';
 import '../../ui2/profile/profile.dart' show SetRow, goto, settingsGroup;
 import '../../ui2/theme.dart';
@@ -17,6 +18,7 @@ import '../background/background_checks.dart';
 import '../background/models.dart';
 import '../config.dart';
 import '../db/monolith_db.dart';
+import '../diag/crash_log.dart';
 import '../export/raw_exporter.dart';
 import '../firmware_watch.dart';
 import '../platform/monolith_channels.dart';
@@ -63,12 +65,17 @@ class _MonolithSettingsState extends State<MonolithSettings> {
   /// N6: null until read (or when the channel fails: unknown, not off).
   bool? _tasker;
 
+  /// Diagnostics: null until read (unknown, not off).
+  bool? _diagOn;
+  int? _crashes;
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
     unawaited(BackgroundChecks.run());
     unawaited(_loadTasker());
+    unawaited(_loadDiag());
   }
 
   Future<void> _loadTasker() async {
@@ -88,6 +95,64 @@ class _MonolithSettingsState extends State<MonolithSettings> {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not change the Tasker feed: $e')));
     }
+  }
+
+  Future<void> _loadDiag() async {
+    try {
+      final on = await CrashLog.enabled();
+      final n = await CrashLog.count();
+      if (mounted) {
+        setState(() {
+          _diagOn = on;
+          _crashes = n;
+        });
+      }
+    } catch (_) {/* stays unknown */}
+  }
+
+  Future<void> _flipDiag() async {
+    try {
+      await CrashLog.setEnabled(!(_diagOn ?? true));
+    } catch (e) {
+      _snack('Could not change diagnostics: $e');
+    }
+    unawaited(_loadDiag());
+  }
+
+  Future<void> _exportDiag() async {
+    String msg;
+    try {
+      final at = await CrashLog.export();
+      msg = at == null
+          ? 'Nothing logged yet.'
+          : 'Diagnostics exported to the backup folder.';
+    } catch (e) {
+      msg = 'Export failed: $e';
+    }
+    _snack(msg);
+  }
+
+  Future<void> _shareDiag(BuildContext c) async {
+    final origin = shareOrigin(c);
+    try {
+      if (!await CrashLog.share(origin: origin)) _snack('Nothing logged yet.');
+    } catch (e) {
+      _snack('Share failed: $e');
+    }
+  }
+
+  Future<void> _clearDiag() async {
+    try {
+      await CrashLog.clear();
+    } catch (e) {
+      _snack('Could not clear: $e');
+    }
+    unawaited(_loadDiag());
+  }
+
+  void _snack(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   Future<void> _load() async {
@@ -248,6 +313,33 @@ class _MonolithSettingsState extends State<MonolithSettings> {
                         value: _tasker == null ? '…' : '',
                         chevron: false,
                         onTap: _tasker == null ? null : _flipTasker),
+                  ]),
+                  settingsGroup(c, 'Diagnostics', [
+                    SetRow(LucideIcons.bug, C.teal, 'Local crash log',
+                        sub: 'Errors, crashes, why Android stopped the app, and '
+                            'drain times, kept on this phone only until you '
+                            'export or share them. Read by the soak script '
+                            'over USB',
+                        toggle: _diagOn,
+                        value: _diagOn == null ? '…' : '',
+                        chevron: false,
+                        onTap: _diagOn == null ? null : _flipDiag),
+                    SetRow(LucideIcons.fileArchive, C.teal, 'Export diagnostics',
+                        sub: 'One zip in the backup folder',
+                        value: switch (_crashes) {
+                          final n? => '$n errors',
+                          null => '—',
+                        },
+                        chevron: false,
+                        onTap: _exportDiag),
+                    Builder(
+                        builder: (rc) => SetRow(
+                            LucideIcons.share2, C.teal, 'Share diagnostics',
+                            sub: 'The same zip, to an app you pick',
+                            chevron: false,
+                            onTap: () => unawaited(_shareDiag(rc)))),
+                    SetRow(LucideIcons.trash2, C.n500, 'Clear diagnostics',
+                        chevron: false, onTap: _clearDiag),
                   ]),
                   settingsGroup(c, 'About', [
                     const SetRow(LucideIcons.info, C.n500, 'Based on OpenStrap',
