@@ -1,6 +1,7 @@
 
 import '../../l10n/display_text.dart';
 import 'step_calibration.dart';
+import 'voice_cues_screen.dart';
 // Settings, and editing the profile.
 //
 // Two deliberate departures from the reference design:
@@ -35,6 +36,7 @@ import '../../health/health_permission_status.dart'
     show HealthPermissionSummary, HealthWriteAuth;
 import '../../health/health_profile_import.dart';
 import '../../l10n/app_localizations.dart';
+import '../../state/app_lock.dart';
 import '../../platform/tasker_bridge.dart';
 import '../../notify/notification_prefs.dart';
 import '../../notify/notification_service.dart';
@@ -145,6 +147,7 @@ class _MoreSettingsState extends State<MoreSettings>
     super.initState();
     // A backup restore can flip it while this screen is open.
     VitalsOnlyMode.instance.addListener(_vitalsOnlyChanged);
+    AppLock.instance.addListener(_vitalsOnlyChanged);
     _readVersion();
     _readIcon();
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -160,6 +163,7 @@ class _MoreSettingsState extends State<MoreSettings>
   @override
   void dispose() {
     VitalsOnlyMode.instance.removeListener(_vitalsOnlyChanged);
+    AppLock.instance.removeListener(_vitalsOnlyChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -219,6 +223,31 @@ class _MoreSettingsState extends State<MoreSettings>
   /// storage is back ON at the next launch, so it does not get to fail quietly
   /// — the switch still moves (in-session it really is off, nothing is sent),
   /// and the person is told it did not stick.
+  Future<void> _toggleAppLock(BuildContext c) async {
+    final l = AppLocalizations.of(c);
+    final messenger = ScaffoldMessenger.of(c);
+    final lock = AppLock.instance;
+    String? msg;
+    if (lock.enabled) {
+      if (!await lock.disable()) msg = l?.settingsAppLockSaveFailed;
+    } else {
+      switch (await lock.enable(l?.appLockReason ?? 'Unlock OpenStrap')) {
+        case AppLockChange.unsupported:
+          msg = l?.settingsAppLockUnavailable ??
+              'Set a screen lock on this phone first.';
+        case AppLockChange.failed:
+          msg = l?.settingsAppLockSaveFailed;
+        case AppLockChange.done:
+        case AppLockChange.cancelled:
+          break;
+      }
+    }
+    if (msg != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
+    }
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleBarcode(BuildContext c) async {
     final want = !_barcode;
     final messenger = ScaffoldMessenger.of(c);
@@ -453,6 +482,8 @@ class _MoreSettingsState extends State<MoreSettings>
         }
       },
       onToggleBarcodeLookup: () => _toggleBarcode(c),
+      appLock: AppLock.instance.enabled,
+      onToggleAppLock: () => _toggleAppLock(c),
       onToggleHealthShare: () => _toggleHealthShare(c, app),
       healthPermissions: app.healthPermissions,
       onToggleUpdateChecks: () =>
@@ -918,7 +949,7 @@ class MoreSettingsView extends StatelessWidget {
 
   /// 12- or 24-hour clock, or whatever the OS says ("System", the default).
   final ClockFormat clockFormat;
-  final bool phoneSteps, telemetry, barcodeLookup, cycleTracking;
+  final bool phoneSteps, telemetry, barcodeLookup, cycleTracking, appLock;
 
   /// The route drawn on the workout screen. Off: a single start pin.
   final bool workoutMap;
@@ -1026,6 +1057,7 @@ class MoreSettingsView extends StatelessWidget {
       onToggleSleepHmm,
       onToggleTelemetry,
       onToggleBarcodeLookup,
+      onToggleAppLock,
       onToggleCycleTracking,
       onToggleWorkoutMap,
       onToggleLiveMap,
@@ -1103,6 +1135,8 @@ class MoreSettingsView extends StatelessWidget {
     this.onToggleSleepHmm,
     this.onToggleTelemetry,
     this.onToggleBarcodeLookup,
+    this.onToggleAppLock,
+    this.appLock = false,
     this.onToggleCycleTracking,
     this.onToggleWorkoutMap,
     this.onToggleLiveMap,
@@ -1253,6 +1287,11 @@ class MoreSettingsView extends StatelessWidget {
                       // Nullable: view-only hosts (tests, gallery) have no controller.
                       sub: languageLabel(c, c.watch<LocaleController?>()?.code),
                       onTap: () => pickLanguage(c))),
+                  SetRow(LucideIcons.volume2, C.teal,
+                      l?.voiceCuesTitle ?? 'Voice cues',
+                      sub: l?.voiceCuesRowSub ??
+                          'Spoken rest and finish prompts in workouts',
+                      onTap: () => goto(c, const VoiceCuesScreen())),
                   Builder(builder: (c) => SetRow(
                       LucideIcons.plug, C.purple,
                       uiText(c, 'Connected apps'),
@@ -1465,6 +1504,13 @@ class MoreSettingsView extends StatelessWidget {
                               'Nothing about you goes with it',
                       toggle: barcodeLookup,
                       onTap: onToggleBarcodeLookup),
+                  SetRow(LucideIcons.lock, C.blue,
+                      l?.settingsAppLockRowTitle ?? 'App lock',
+                      sub: l?.settingsAppLockRowSub ??
+                          'Ask for Face ID, fingerprint or passcode when '
+                              'the app opens',
+                      toggle: appLock,
+                      onTap: onToggleAppLock),
                   if (showHealthShare)
                     SetRow(LucideIcons.cloudUpload, C.red,
                         l?.settingsContributeHealthDataRowTitle ??
