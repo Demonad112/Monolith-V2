@@ -4,7 +4,7 @@ FLAVOR ?= monolith
 APP_ID ?= dev.monolith_v2.strap
 APK_DIR := build/app/outputs/flutter-apk
 
-.PHONY: get guards analyze test test-overlay apk apk-debug install report sync sync-dry logs
+.PHONY: get guards analyze test test-overlay apk apk-debug install report sync sync-dry logs soak-setup soak-pull
 
 get:
 	flutter pub get
@@ -47,3 +47,11 @@ sync-dry:
 
 logs:
 	adb logcat | grep -iE "flutter|edge|monolith"
+
+# Gate 4 morning pull (PC, phone on USB): diag files, dumpsys and logcat into
+# ~/monolith-soak/<date>/ plus a SOAK_LOG.md row. NIGHT=3 fills the night column.
+soak-setup:
+	bash monolith/scripts/soak-pull.sh --setup
+
+soak-pull:
+	bash monolith/scripts/soak-pull.sh $(if $(NIGHT),--night $(NIGHT))
