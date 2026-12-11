@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only
+     A plain slab on a horizon line, inside the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <path
+      android:fillColor="#E8E6E1"
+      android:pathData="M44,30 L64,30 Q66,30 66,32 L66,74 L42,74 L42,32 Q42,30 44,30 Z" />
+  <path
+      android:fillColor="#E8E6E1"
+      android:pathData="M30,76 L78,76 L78,78.5 L30,78.5 Z" />
+</vector>

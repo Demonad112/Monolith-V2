@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Monolith CI. Replaces edge's test.yml/build.yml/soak.yml (removed by
+# monolith/scripts/sync-upstream.sh). Fast checks on every push and PR; edge's
+# full 6-shard suite (about 75 runner-minutes) only where it earns its cost:
+# upstream-sync PRs, a weekly run, and on demand. On a private repo every
+# minute counts against the account's Actions allowance.
+name: monolith-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 9 * * 1'          # Mondays 09:00 UTC: full upstream suite
+  workflow_dispatch:
+    inputs:
+      full_suite:
+        description: Run edge's full test suite (6 shards)
+        type: boolean
+        default: false
+      soak:
+        description: Run edge's DB growth soak (gen4, slow)
+        type: boolean
+        default: false
+
+concurrency:
+  group: monolith-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.41.6        # edge's pin; 3.44 breaks phosphor_flutter. Bump only with upstream.
+  FLAVOR: monolith
+
+jobs:
+  guards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0               # the hook guard diffs against the merged upstream commit
+          persist-credentials: false
+      - name: Hook guard (upstream footprint)
+        run: bash monolith/scripts/check-hooks.sh
+      - name: Sibling pin guard (edge's own script)
+        if: hashFiles('.github/scripts/check_sibling_pins.sh') != ''
+        run: bash .github/scripts/check_sibling_pins.sh
+      - name: No noop code, no OpenStrap icon assets in the overlay
+        run: bash monolith/scripts/check-licence.sh
+
+  analyze-and-overlay-tests:
+    needs: guards
+    if: hashFiles('pubspec.yaml') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Overlay tests
+        run: |
+          if [ -d test/monolith ]; then flutter test --concurrency=1 test/monolith; else echo "No overlay tests yet."; fi
+
+  upstream-suite:
+    needs: guards
+    if: >-
+      hashFiles('pubspec.yaml') != '' && (
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.full_suite) ||
+      (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'upstream-sync/') ||
+        contains(github.event.pull_request.title, 'upstream-sync'))))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Edge suite, slice ${{ matrix.shard }} of 6
+        run: bash .github/scripts/test_shard.sh ${{ matrix.shard }} 6
+
+  soak:
+    needs: guards
+    if: github.event_name == 'workflow_dispatch' && inputs.soak
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: DB growth soak (gen4)
+        env:
+          OPENSTRAP_SOAK: '1'
+          SOAK_DEVICE: gen4
+          SOAK_DAYS: '30'
+          SOAK_HISTORY: '30,180,365,730'
+        run: flutter test --concurrency=1 --reporter=expanded test/db_growth_soak_test.dart
+
+  apk:
+    needs: analyze-and-overlay-tests
+    # Only once Phase 1 has added the flavour.
+    if: hashFiles('android/app/monolith.gradle') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Release-signed with YOUR key when the secrets exist (main pushes), so the
+      # artifact installs over the previous build. Without them (PRs) it builds a
+      # debug APK for verification only: a CI debug key changes per run, and
+      # installing it over a release build would need an uninstall (data loss).
+      - name: Decode release keystore
+        id: sign
+        env:
+          KS_B64: ${{ secrets.MONOLITH_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ] && [ "${{ github.event_name }}" = push ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/monolith.jks"
+            echo "path=$RUNNER_TEMP/monolith.jks" >> "$GITHUB_OUTPUT"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build APK (${{ steps.sign.outputs.mode }})
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.sign.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ "${{ steps.sign.outputs.mode }}" = release ]; then
+            flutter build apk --flavor "$FLAVOR" --release --target-platform android-arm64
+          else
+            unset ANDROID_KEYSTORE_PATH
+            flutter build apk --flavor "$FLAVOR" --debug --target-platform android-arm64
+          fi
+          ls -l build/app/outputs/flutter-apk/
+      - name: Permission and Firebase report
+        run: bash monolith/scripts/apk-report.sh build/app/outputs/flutter-apk/*.apk | tee apk-report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monolith-${{ steps.sign.outputs.mode }}-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            apk-report.txt
+          retention-days: 14

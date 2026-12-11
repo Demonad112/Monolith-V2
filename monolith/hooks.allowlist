@@ -1,0 +1,15 @@
+# Upstream (edge) files this repo is allowed to change or delete.
+# Format: <path>  # <feature id>: <why>
+# check-hooks.sh fails CI if any other upstream file differs from the last
+# merged upstream commit (recorded in monolith/UPSTREAM). Add a line here in
+# the SAME commit as the hook, with a reason. Keep this list short.
+
+README.md                              # P0: Monolith README replaces edge's (merge=ours)
+.github/workflows/build.yml            # P0: upstream release workflow removed
+.github/workflows/pr-agent.yml         # P0: needs upstream secrets; removed
+.github/workflows/soak.yml             # P0: nightly soak removed (run manually via monolith-ci)
+.github/workflows/star-history.yml     # P0: commits to the repo weekly; removed
+.github/workflows/test.yml             # P0: replaced by monolith-ci.yml (costly on a private repo)
+.github/FUNDING.yml                    # P0: OpenStrap's donation links; removed
+android/app/build.gradle.kts           # P1: one line applying monolith.gradle.kts
+lib/main.dart                          # P1: MonolithBootstrap.init() before runApp

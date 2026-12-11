@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Tag vX.Y.Z+N on main -> release-signed APK attached to a GitHub Release.
+# On a private repo the release stays private. If you ever distribute the APK,
+# AGPL requires the matching source: make the repo (or a tagged mirror) public
+# and link it from the About screen (see monolith/docs/adr/0002-licence.md).
+name: monolith-release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monolith-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Guards
+        run: |
+          bash monolith/scripts/check-hooks.sh
+          bash .github/scripts/check_sibling_pins.sh
+          ver=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
+          case "$ver" in *+*) ;; *) echo "::error::pubspec version '$ver' has no +BUILD suffix"; exit 1 ;; esac
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.6
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build signed APK
+        env:
+          KS_B64: ${{ secrets.MONOLITH_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [ -n "$KS_B64" ] || { echo "::error::MONOLITH_KEYSTORE_B64 secret missing; refusing to ship a debug-signed release."; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/monolith.jks"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/monolith.jks"
+          flutter build apk --flavor monolith --release --target-platform android-arm64
+          cd build/app/outputs/flutter-apk
+          f=$(ls app-monolith-release.apk)
+          mv "$f" "monolith-${GITHUB_REF_NAME}.apk"
+          sha256sum "monolith-${GITHUB_REF_NAME}.apk" > "monolith-${GITHUB_REF_NAME}.apk.sha256"
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes \
+            build/app/outputs/flutter-apk/monolith-${GITHUB_REF_NAME}.apk \
+            build/app/outputs/flutter-apk/monolith-${GITHUB_REF_NAME}.apk.sha256
