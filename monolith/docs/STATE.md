@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 2 PR open; Phase 2a signing blocked, see below). Tick-box progress lives in
+Last updated 2026-12-11 (Phase 2 merged via PR #5; Phase 2a is PR #6). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -19,7 +19,7 @@ Last updated 2026-12-11 (Phase 2 PR open; Phase 2a signing blocked, see below). 
   `lib/monolith/monolith.dart` (`isMonolith`, `MonolithBootstrap.init()`), and
   two hooks: `android/app/build.gradle.kts`, `lib/main.dart`.
 
-## Phase 2 (branch `claude/adoring-clarke-pwor5l`, one PR)
+## Phase 2 (PR #5, merged as `acc70bc`)
 
 - **N2:** `lib/monolith/config.dart` `visibleBands()` filters edge's three
   pairing lists (scan, first-run band list, sensor categories) to WHOOP 4.0.
@@ -37,12 +37,20 @@ Last updated 2026-12-11 (Phase 2 PR open; Phase 2a signing blocked, see below). 
 - 10 new hooks (19 upstream files touched, all allowlisted). Overlay tests 12/12;
   30 edge pairing/telemetry/F-Droid-seam test files (488 tests) pass locally.
 
-## Phase 2a (personal signing key): blocked
+## Phase 2a (personal signing key, branch `claude/phase-2a-personal-key`)
 
-Addy asked to commit a personal keystore, but the repo is **public**
-(checked 2026-12-11), so nothing was pushed. Make the repo private (or decide to
-accept a public key), then run Phase 2a. Until then CI builds debug-signed APKs
-whose key changes per runner, which can't install over each other.
+PR #6. Addy decided to commit the key
+while the repo stays public (ADR 0005).
+- `android/app/monolith-personal.jks` (RSA 4096, alias `monolith`, password
+  `monolith-personal`), tracked with `git add -f` past edge's `*.jks` ignore.
+- `monolith.gradle`: signingConfig `monolith` for every build type (it runs after
+  edge's buildTypes, so it replaces edge's key.properties/debug fallback).
+- CI builds and uploads a signed **release** APK on every run (PRs and `main`);
+  the release workflow builds from the committed key. No repo secrets.
+- CLAUDE.md allows this one keystore; still no other keys, `key.properties` or
+  `google-services.json`. Repo-is-public rule added.
+- Any APK installed before this (debug-signed) needs one uninstall; from here on
+  every build installs over the last.
 
 ## Verified (Claude Code cloud session, Flutter 3.41.6)
 
@@ -60,19 +68,18 @@ whose key changes per runner, which can't install over each other.
   the `apk` job passed. The debug APK's report shows
   `package: name='dev.monolith_v2.strap'` and `application-label:'Monolith'`,
   so the flavour Gradle file works.
-- **No release-signed APK yet**: it needs the signing secrets (step 2 below).
+- **First signed release APK** comes from the Phase 2a PR's CI run.
 - **Edge's full test suite** first ran on `main` on 2026-12-11: 2,166 passed,
   4 skipped, 1 failed. The failure was ours: `test/release_prerelease_tag_policy_test.dart`
   reads `.github/workflows/build.yml`, which Phase 0 had deleted. PR #4 keeps
-  that file with its tag trigger replaced by `workflow_dispatch`. Confirm with
-  the next full run.
+  that file with its tag trigger replaced by `workflow_dispatch`. Confirmed:
+  full run on `main` after PR #4 (run 48730651096) passed all 6 shards.
 
 ## Next, in order
 
-1. **Addy:** repo visibility. Private → Phase 2a commits the personal keystore
-   (prompt in `HANDOFF.md`). Staying public → keep the secrets route (PLAN "Signing").
-2. **Addy, device (Gates 1 and 2 together):** install the signed APK from `main`
-   once signing exists; checklist in the Phase 2 PR.
+1. Merge PR #6 (Phase 2a) once CI is green.
+2. **Addy, device (Gates 1 and 2 together):** install the signed release APK
+   from `main`'s CI artifact; checklist in the Phase 2 PR.
 3. **Claude Code:** Phase 3 (data safety: `monolith.db`, settings screen, N9, N8, N7).
 
 ## Build environment (cloud)
@@ -92,3 +99,4 @@ works (about 9 minutes cold, 2 warm). The env PATH still lists
 - Overlay tables go in `monolith.db`, never in edge's schema (ADR 0004).
 - Local only, personal use, no telemetry (ADR 0003, 0002).
 - applicationId `dev.monolith_v2.strap` is final once installed.
+- Personal key committed; rotate before sharing the APK (ADR 0005).

@@ -64,7 +64,7 @@ make guards         # hook, licence and sibling-pin guards
 make analyze        # flutter analyze
 make test-overlay   # flutter test test/monolith
 make test           # edge's full suite locally (slow; CI shards it)
-make apk            # release APK (your key via android/key.properties), else debug
+make apk            # release APK, signed with the committed personal key (ADR 0005)
 make install        # adb install -r the newest APK
 make sync           # monthly upstream merge (see PLAN Phase 6)
 ```
@@ -78,8 +78,13 @@ suite only on `upstream-sync` PRs, weekly, and on demand.
   contains an edge merge, and never rebase `main`. PRs titled `upstream-sync: ...`
   must be merged with "Create a merge commit".
 - `monolith/UPSTREAM` is written only by `sync-upstream.sh`.
-- Don't commit build output, keystores, `key.properties`, `google-services.json`
-  or anything from `corpus/`.
+- Don't commit build output, `key.properties`, `google-services.json` or
+  anything from `corpus/`. The one keystore allowed is
+  `android/app/monolith-personal.jks` (personal key, committed on purpose, ADR
+  0005; `.gitignore` ignores `*.jks`, so it is tracked with `git add -f`). No
+  other keys, passwords or tokens.
+- The repo is public. Nothing personal goes in it: no biometric data, logs from
+  the phone, exports, MAC addresses or serials.
 
 ## Licence and branding
 

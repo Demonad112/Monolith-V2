@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Tag vX.Y.Z+N on main -> release-signed APK attached to a GitHub Release.
-# On a private repo the release stays private. If you ever distribute the APK,
-# AGPL requires the matching source: make the repo (or a tagged mirror) public
-# and link it from the About screen (see monolith/docs/adr/0002-licence.md).
+# Tag vX.Y.Z+N on main -> APK signed with the personal key (ADR 0005) attached
+# to a GitHub Release. While the repo is public the release is public too; the
+# tagged source satisfies AGPL. Before sharing the APK with anyone, rotate to a
+# private key (ADR 0005).
 name: monolith-release
 
 on:
@@ -41,15 +41,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build signed APK
-        env:
-          KS_B64: ${{ secrets.MONOLITH_KEYSTORE_B64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          [ -n "$KS_B64" ] || { echo "::error::MONOLITH_KEYSTORE_B64 secret missing; refusing to ship a debug-signed release."; exit 1; }
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/monolith.jks"
-          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/monolith.jks"
           flutter build apk --flavor monolith --release --target-platform android-arm64
           cd build/app/outputs/flutter-apk
           f=$(ls app-monolith-release.apk)

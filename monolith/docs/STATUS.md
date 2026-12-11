@@ -9,7 +9,7 @@ Addy confirms it on the phone.
 - [x] Edge imported with full history (`sync-upstream.sh --initial`)
 - [x] Guards, analyze and smoke tests pass locally
 - [ ] PR merged with a merge commit; CI green incl. full upstream suite (merged 2026-12-11 as `65ec4d2`; CI not run yet, see STATE.md)
-- [ ] Release keystore and repo secrets created (Addy)
+- [x] ~~Release keystore and repo secrets created (Addy)~~ Replaced by the committed personal key (Phase 2a, ADR 0005)
 
 ## Phase 1. Flavour and first install (N1 minimum)
 - [x] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed (`dev.monolith_v2.strap`, 2026-12-11)

@@ -65,8 +65,8 @@ see HANDOFF.md). `monolith/scripts/` exists.
 7. In the PR description, tell Addy:
    - Merge with **Create a merge commit**. Squash or rebase drops the edge
      parent and breaks every later sync and the hook guard.
-   - Before Phase 1: create the release keystore and the four repo secrets
-     (see "Signing" below).
+   - Signing needs nothing from Addy: the personal key is committed (see
+     "Signing" below).
 
 **Files:** `.github/workflows/monolith-*.yml`, `.claude/settings.json`,
 `monolith/UPSTREAM`, plus all of edge.
@@ -76,18 +76,20 @@ see HANDOFF.md). `monolith/scripts/` exists.
 - `git log --graph -3` shows a two-parent merge whose second parent is edge's head.
 - `monolith/UPSTREAM` holds that edge SHA.
 
-### Signing (Addy, once, before Phase 1)
+### Signing (Phase 2a, ADR 0005)
 
-```bash
-keytool -genkeypair -v -keystore monolith-release.jks -alias monolith \
-  -keyalg RSA -keysize 4096 -validity 10000
-base64 -w0 monolith-release.jks > monolith-release.jks.b64
-```
-Repo secrets: `MONOLITH_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` (`monolith`), `ANDROID_KEY_PASSWORD`. Keep two offline
-copies of the `.jks`. Losing it means the next build can't install over the
-old one, and edge sets `allowBackup=false`, so an uninstall loses the database
-unless it was exported first.
+One personal key, committed on purpose at `android/app/monolith-personal.jks`
+(RSA 4096, validity 10000 days, alias `monolith`, store and key password
+`monolith-personal`). `android/app/monolith.gradle` defines signingConfig
+`monolith` and uses it for every build type, so local builds, PR runs and
+`main` all produce APKs with the same signature that install over each other.
+No repo secrets.
+
+The key is public while the repo is: anyone could sign an APK that Android
+accepts as an update to this one. Acceptable for an app that only Addy installs,
+from his own builds. Before the APK goes to anyone else, rotate to a private key
+(ADR 0005): a new key means one uninstall, so export the database first
+(`allowBackup=false`).
 
 ## Phase 1. Monolith flavour and first install (N1, minimum)
 
@@ -318,7 +320,7 @@ the strap off overnight it shows "—" and the reason, never 0.
 ## Phase 6. Keep it alive (N10 and upstream syncs)
 
 **Capture corpus (N10).** Captures are Addy's biometric data. Keep them out of
-Monolith-V2 (which may go public one day): default is a separate private repo
+Monolith-V2 (public): default is a separate private repo
 `Monolith-corpus`, checked out in CI with a read-only token secret; replay
 tests skip when it's absent, as edge's do for its own capture.
 - Capture with OpenStrap/research (MIT, Python, bleak) on a Linux laptop. The
@@ -361,8 +363,8 @@ Trademark and AGPL duties start at distribution (ADR 0002):
 | Claude Code session blocks Flutter or Android downloads | CI is authoritative; widen the environment's network access if local builds matter |
 | Upstream PR squashed or rebased | `check-hooks.sh` fails; re-merge edge with a real merge commit |
 | Shallow clone | The sync script unshallows; never push a merge made in a shallow clone |
-| Release key lost | Two offline copies; raw and DB exports current before any reinstall |
-| Actions minutes on a private repo | Full suite runs only on syncs, weekly and on demand |
+| Signing key public (ADR 0005) | Install only your own builds; rotate before sharing the APK |
+| CI time | Full suite runs only on syncs, weekly and on demand (Actions is free on a public repo, so this can widen) |
 | Flutter bumped past 3.41.x | Don't: edge's own CI documents the 3.44 breakage |
 
 ## Changes from the spec

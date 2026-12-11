@@ -24,8 +24,8 @@ test-overlay:
 test:
 	bash .github/scripts/test_shard.sh 0 1
 
-# Release-signed when android/key.properties (or the ANDROID_KEYSTORE_* env vars) exist,
-# otherwise edge's Gradle falls back to debug signing.
+# Signed with the committed personal key (android/app/monolith-personal.jks, ADR 0005),
+# same as CI, so it installs over any earlier build.
 apk:
 	flutter build apk --flavor $(FLAVOR) --release --target-platform android-arm64
 
