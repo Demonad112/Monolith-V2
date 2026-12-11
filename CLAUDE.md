@@ -9,9 +9,12 @@ on OpenStrap edge (Flutter, AGPL-3.0). Edge is merged in at the repo root with
 full history; our work is a thin overlay plus a few marked hooks into edge
 files. Upstream path: OpenStrap/edge → github.com/Demonad112/Edge (fork) → this repo.
 
+Start every session with `monolith/docs/HANDOFF.md` (setup, how to work, the
+next prompt), then `monolith/docs/STATE.md` (what exists, what's in flight, what's next).
+
 - Plan: `monolith/docs/PLAN.md`. Progress: `monolith/docs/STATUS.md` (tick it in every PR).
-- Where things stand and what's next: `monolith/docs/STATE.md` (update it in every PR).
-  Next-session prompt: `monolith/docs/HANDOFF.md`.
+- Every PR updates `STATE.md`, and `HANDOFF.md`'s next prompt if the next step changed.
+- Release and install (tag → GitHub Release → Obtainium): `monolith/docs/RELEASE.md`.
 - Spec: `monolith/docs/SPEC.md`. Decisions: `monolith/docs/adr/`.
 - Edge's own reviewer guide: `AGENTS.md`. Read it before touching BLE, DB, compute or notifications.
 
@@ -69,7 +72,9 @@ make install        # adb install -r the newest APK
 make sync           # monthly upstream merge (see PLAN Phase 6)
 ```
 
-Run `make guards analyze test-overlay` before every push. CI also runs the
+Run `make guards analyze test-overlay` before every push. CI jobs that must be
+green before a merge: `guards`, `analyze-and-overlay-tests`, `apk` (the apk job
+also runs the flavour's JVM tests). CI also runs the
 overlay tests under `TZ=America/Edmonton`, because the DST tests skip in UTC;
 run them that way locally when you touch day boundaries. CI runs edge's full
 suite only on `upstream-sync` PRs, weekly, and on demand.
@@ -131,3 +136,12 @@ values only to its caller. Biometric captures never go into this repo.
   into the PR, merge once CI is green, and carry on with the next phase; don't
   wait for the device result. Addy runs the checklist when they can, and anything
   that fails comes back as a fix PR.
+
+## Cloud sessions
+
+- The "Monolith V2" environment has JDK 17, Flutter 3.41.6 and the Android SDK/NDK;
+  a Gradle init script serves Maven Central from Google's mirror (Central
+  returns 429 here). Local release builds work. Details: STATE.md.
+- GitHub is `gh api` REST only; the branch-protection API is refused. Settings
+  Claude can't change go to Addy as one exact command.
+- After three failed attempts at the same step, stop and ask the coordinator.
