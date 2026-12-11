@@ -1,166 +1,77 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phase 4 in this PR, stacked on Phase 3 merged as `0964c86`; Gates 3 and 4 device checklists pending with Addy; next is Phase 5). Tick-box progress lives in
-`STATUS.md`; this file says what's true right now and what comes next.
+Last updated 2026-12-11. Phases 0-4 are on `main`; Phase 5 (PR #10), release
+tooling (PR #11), crash log and Phase 6 are in flight. Tick boxes live in
+`STATUS.md`; this file says what is true now and what comes next. Keep it short:
+the code and the PRs hold the detail.
 
 ## On main
 
-- Edge `06a0335` (Demonad112/Edge, v0.13.0+83) merged at the repo root with full
-  history. `monolith/UPSTREAM` holds that SHA. Merged via PR #1 as a real merge
-  commit (`65ec4d2`), so later upstream syncs have a merge base.
-- Scaffolding: `CLAUDE.md`, `Makefile`, docs, ADRs, guard and sync scripts,
-  `.github/workflows/monolith-ci.yml` and `monolith-release.yml`, `.claude/settings.json`.
-  Edge's own workflows and `FUNDING.yml` are removed, except `build.yml`, which
-  stays (edge's tests read it) with its tag trigger hooked off.
-- Phase 1 (PR #2): `monolith` product flavour with applicationId
-  **`dev.monolith_v2.strap`** (Addy asked for `dev.monolith-V2.strap`; hyphens
-  aren't valid in an applicationId), label "Monolith", placeholder slab icon,
-  `lib/monolith/monolith.dart` (`isMonolith`, `MonolithBootstrap.init()`), and
-  two hooks: `android/app/build.gradle.kts`, `lib/main.dart`.
+| Phase | PR (merge commit) | What it added |
+| --- | --- | --- |
+| 0 Bootstrap | #1 (`65ec4d2`), #3, #4 | Edge `06a0335` (v0.13.0+83) merged at the root with full history; `monolith/UPSTREAM`; guards, CI, docs, ADRs. Edge's `build.yml` kept (its tests read it), tag trigger off. |
+| 1 Flavour | #2 | `monolith` flavour, applicationId **`dev.monolith_v2.strap`** (final), label "Monolith", placeholder icon, `MonolithBootstrap.init()`. |
+| 2 Trim (N2-N4) | #5 (`acc70bc`) | WHOOP 4.0-only pairing lists (`config.dart visibleBands()`); no Firebase (`apply-no-firebase.sh`); permissions pinned in `monolith/expected-permissions.txt` (50). |
+| 2a Key | #6 (`99e44ae`) | Personal release key committed (`android/app/monolith-personal.jks`, ADR 0005). CI builds a signed release APK on every run; no repo secrets. |
+| 3 Data safety (N7-N9) | #8 (`0964c86`) | `monolith.db` (ADR 0004); N9 firmware watch (gen4 HELLO hook); N8 WHOOP app guard; N7 raw export (auto per finished day + manual range, CSV + SHA-256 + manifest, in an isolate); Settings > Monolith; Today banners. |
+| 4 Background (N5) | #9 (`ffb5c41`) | One UI checks (battery opt, restriction, standby bucket, CDM association, notifications) with fix links; drain watch (stale > 6 h, longest gap in 24 h); `SOAK_LOG.md`. |
 
-## Phase 2 (PR #5, merged as `acc70bc`)
+Facts a new session needs that aren't obvious from the code:
+- Kotlin lives in edge's package (`android/app/src/monolith/kotlin/wtf/openstrap/openstrap_edge/`)
+  so the `EdgeApplication` hook is one line. `MonolithChannels.kt` registers a
+  `RECEIVER_NOT_EXPORTED` SYNC_COMPLETE receiver that stores
+  `last_sync_complete_ms` and the last 400 drain times (`drain_history_ms`) in
+  the `monolith` prefs.
+- A "drain" is edge's SYNC_COMPLETE. Our 6 h stale check sits on top of edge's
+  own `checkSyncStaleness` (12 h / 48 h on the record frontier), which is untouched.
+- Automatic export skips an empty finished day without logging it, so late rows
+  still export; a manual range writes header-only CSVs for empty days.
+- Samsung's Sleeping / Deep sleeping lists have no API: that check is a manual row.
+- Overlay tests in `test/monolith/` (2 DST tests skip in UTC; CI reruns them
+  under `TZ=America/Edmonton`). Edge's full suite last ran green on `main` after PR #4
+  (run 48730651096, 6 shards).
 
-- **N2:** `lib/monolith/config.dart` `visibleBands()` filters edge's three
-  pairing lists (scan, first-run band list, sensor categories) to WHOOP 4.0.
-  Chest straps, rings and WHOOP 5/MG are hidden too; `kBandRegistry` and the
-  engine are untouched.
-- **N3:** `monolith/features/no-firebase` on. `apply-no-firebase.sh` (now stamps
-  a hook marker on the copied bridge) dropped 4 `firebase_*` packages and
-  `lib/firebase_options.dart`. Local release APK: 0 `com/google/firebase` packages.
-- **N4:** flavour manifest removes `REQUEST_INSTALL_PACKAGES`, ota_update's
-  provider, receiver and library permissions (`INSTALL_PACKAGES`,
-  `ACCESS_WIFI_STATE`, `READ/WRITE_EXTERNAL_STORAGE`), `READ/WRITE_CALENDAR`
-  and the notification listener. `MonolithConfig.hides()` closes the relay row,
-  the Calendar and AI coach rows in Connected apps, and the coach chip on Today.
-  50 permissions remain, pinned in `monolith/expected-permissions.txt`.
-- 10 new hooks (19 upstream files touched, all allowlisted). Overlay tests 12/12;
-  30 edge pairing/telemetry/F-Droid-seam test files (488 tests) pass locally.
+## In flight
 
-## Phase 2a (personal signing key, branch `claude/phase-2a-personal-key`)
-
-PR #6. Addy decided to commit the key
-while the repo stays public (ADR 0005).
-- `android/app/monolith-personal.jks` (RSA 4096, alias `monolith`, password
-  `monolith-personal`), tracked with `git add -f` past edge's `*.jks` ignore.
-- `monolith.gradle`: signingConfig `monolith` for every build type (it runs after
-  edge's buildTypes, so it replaces edge's key.properties/debug fallback).
-- CI builds and uploads a signed **release** APK on every run (PRs and `main`);
-  the release workflow builds from the committed key. No repo secrets.
-- CLAUDE.md allows this one keystore; still no other keys, `key.properties` or
-  `google-services.json`. Repo-is-public rule added.
-- Any APK installed before this (debug-signed) needs one uninstall; from here on
-  every build installs over the last.
-
-## Phase 3 (PR #8, branch `claude/project-thread-ylp4lt`)
-
-Started as draft PR #7 (`claude/phase-3-data-safety`, close it once #8 is
-merged). Overlay tests 44 (32 new; 2 DST tests skip in UTC and run in CI's
-second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
-- `lib/monolith/db/monolith_db.dart`: `monolith.db`, v1 ladder,
-  `mono_firmware_log` and `mono_export_log`.
-- N9 `firmware_watch.dart` + `hooks.dart`: `MonolithHooks.onGen4Hello(h)` hooked
-  in `ble_engine.dart` gen4 HELLO branch (sync, `unawaited`, catches all).
-  Baseline on first build, then row + `NotificationCenter.emit` (device,
-  dedupe `monolith:firmware:<build>`) + banner until acknowledged.
-- N8 `whoop_guard.dart`: `com.whoop.android` in flavour manifest `<queries>`,
-  Kotlin `isPackageInstalled`; banner while installed, one notification per
-  local day (day pref spent only on a real present).
-- N7 `export/`: `raw_export.dart` (pure; CSV + SHA-256 + zip + manifest in
-  `Isolate.run`), `raw_reader.dart` (SELECT-only by local-day bounds from
-  `localDayStartSec/EndSec`), `raw_exporter.dart` (auto: one zip per finished
-  day not yet logged, to edge's backup folder via its `openstrap/backup_folder`
-  channel or `backupDirectory()`; at-risk days within 1 day of pruning; manual
-  range export).
-- `daily.dart`: first pass 90 s after start, then hourly; export 2 min after
-  each SYNC_COMPLETE (Kotlin receiver on edge's implicit broadcast); guard at
-  open/resume and daily.
-- UI: `ui/monolith_settings.dart` (export, firmware history, guard, about) via
-  a row in Settings > Data; `ui/banners.dart` on Today.
-- Kotlin: `android/app/src/monolith/kotlin/wtf/openstrap/openstrap_edge/MonolithChannels.kt`
-  (edge's package, so the EdgeApplication hook is one line). The SYNC_COMPLETE
-  receiver is `RECEIVER_NOT_EXPORTED` on API 33+ and reports to the newest
-  engine's channel; it also stores `last_sync_complete_ms` (Phase 4 reads it).
-- Empty days: the automatic export skips a finished day with no rows and never
-  logs it, so late rows still get exported; a manual range writes header-only
-  CSVs for empty days inside it (`covered_s: 0`). Decided in PR #8, tested.
-- New hooks: `ble_engine.dart`, `EdgeApplication.kt`; extra lines in
-  `home_screen.dart`, `settings.dart`. All allowlisted.
-
-## Phase 4 (N5, One UI background)
-
-- `lib/monolith/background/background_checks.dart`: battery optimisation and
-  background restriction from edge's `AndroidBackground` (not duplicated);
-  standby bucket, companion association count and notifications from
-  `MonolithBackground.kt` through `monolith/native`. Bucket <=30 ok, 40 warn,
-  >=45 fail. An OS answer of "don't know" is `unknown`, never a failure.
-  Samsung's Sleeping / Deep sleeping lists have no API: a `manual` row on
-  Samsung says where to look. Every failing row has a fix: edge's battery
-  dialog, App info (`ACTION_APPLICATION_DETAILS_SETTINGS`, where One UI keeps
-  Battery > Unrestricted), notification settings, or edge's CDM association.
-  No guessed Samsung component names (PLAN: verify on device first).
-- `drain_watch.dart`: a drain is edge's SYNC_COMPLETE (complete offloads
-  only). The Kotlin receiver now also keeps the last 400 drain times
-  (`drain_history_ms` prefs). Stale = paired and last drain > 6 h; banner on
-  Today plus one notification per stall (key `monolith:drain_stale:<last ms>`
-  through `NotificationCenter.emit`; quiet hours don't spend it). Edge's own
-  `checkSyncStaleness` (record frontier, 12 h quiet / 48 h notify) is left as
-  is: ours is the tighter overnight check keyed on drains, so an off-wrist
-  strap that drains with nothing new isn't a stall.
-- Longest gap in the last 24 h ignores time before the first recorded drain
-  (unknown, not counted); no drains shows "—".
-- Runs at app open and resume, hourly, and after each SYNC_COMPLETE
-  (`daily.dart`). Settings > Monolith has a "Background sync" group.
-- No new hooks. Kotlin logic is thin (OS reads, prefs list), so no JVM tests;
-  the decisions are in Dart and tested (`background_checks_test`,
-  `drain_watch_test`).
-
-## Verified (Claude Code cloud session, Flutter 3.41.6)
-
-- `flutter pub get`: `pubspec.lock` unchanged.
-- `make guards`: 9 upstream files touched, all allowlisted with markers; licence clean;
-  protocol pinned at `d05b4df` (protocol main is at `c8f2d79`; expected lag).
-- `flutter analyze`: no issues.
-- Tests: Phase 0 smoke tests, `test/monolith` (5), and the 29 edge tests that
-  scan source files (main.dart, manifests, Gradle, lib/): all pass.
-
-## Not verified yet
-
-- **CI** first ran on PR #3 (2026-12-11), after fixing a workflow that GitHub
-  refused to parse (job-level `hashFiles()`). Guards, analyze, overlay tests and
-  the `apk` job passed. The debug APK's report shows
-  `package: name='dev.monolith_v2.strap'` and `application-label:'Monolith'`,
-  so the flavour Gradle file works.
-- **First signed release APK** comes from the Phase 2a PR's CI run.
-- **Edge's full test suite** first ran on `main` on 2026-12-11: 2,166 passed,
-  4 skipped, 1 failed. The failure was ours: `test/release_prerelease_tag_policy_test.dart`
-  reads `.github/workflows/build.yml`, which Phase 0 had deleted. PR #4 keeps
-  that file with its tag trigger replaced by `workflow_dispatch`. Confirmed:
-  full run on `main` after PR #4 (run 48730651096) passed all 6 shards.
+- **PR #10, Phase 5 (N6):** opt-in Tasker action "Monolith: get metrics" on the
+  plain plugin protocol (ADR 0006, no library), `MetricsFeed.kt` + JVM tests
+  (`testMonolithReleaseUnitTest` in the apk job), `monolith/docs/KWGT.md`.
+- **PR #11, release tooling:** tag `vX.Y.Z` on `main` → `monolith-release.yml`
+  publishes a signed `monolith-<ver>-arm64.apk` + `.sha256` as a GitHub Release
+  (Obtainium tracks it). `monolith/docs/RELEASE.md` (Obtainium, branch
+  protection one-liner), `soak-pull.sh`/`.ps1`, `make soak-pull NIGHT=n`.
+- **Crash log export** (local, opt-in; writes the diag folder `soak-pull` reads).
+- **Phase 6 (N10):** corpus replay test (skips when the private corpus is absent)
+  and the monthly upstream sync.
+- **Branch protection on `main`:** the cloud proxy refuses the protection API;
+  Addy applies it with the command in `RELEASE.md`.
 
 ## Next, in order
 
-1. **Claude Code, Phase 5** (prompt in HANDOFF.md): Tasker plugin (N6) and
-   KWGT doc. Device gates don't stop the work.
-2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8) and Gate 4,
-   the 7-night soak (checklist in the Phase 4 PR, log in `SOAK_LOG.md`), with
-   the signed release APK from `main`'s CI artifact.
+1. **Claude Code:** once the in-flight PRs merge, cut the first release
+   (prompt in `HANDOFF.md`).
+2. **Addy, on the phone** with the release APK (install via Obtainium):
+   Gate 1 pairing + first overnight drain; Gate 2 4.0-only list; Gate 3 export
+   row counts + next-day auto export (PR #8); Gate 4 7-night soak
+   (`SOAK_LOG.md`, `make soak-pull`); Gate 5 Tasker/KWGT (PR #10). A failure
+   comes back as a fix PR.
 
-## Build environment (cloud)
+## Cloud session environment
 
-Environment "Monolith V2" was fixed on 2026-12-11: `ANDROID_HOME=/opt/android-sdk`,
-setup script installs JDK 17, Flutter 3.41.6 at `/root/flutter`, SDK 36 +
-NDK 28.2.13676358, and a Gradle init script that serves Maven Central from
-Google's GCS mirror (Maven Central returns 429 to this sandbox) without hiding
-the Gradle plugin portal. A local `flutter build apk --flavor monolith --release`
-works (about 9 minutes cold, 2 warm). The env PATH still lists
-`/root/Android/Sdk/...` (sessions can't set PATH; fix it in Settings).
+- Environment "Monolith V2": JDK 17, Flutter 3.41.6 at `/root/flutter`,
+  `ANDROID_HOME=/opt/android-sdk` (SDK 36, NDK 28.2.13676358), and a Gradle init
+  script that serves Maven Central from Google's GCS mirror (Maven Central
+  returns 429 here). Local `flutter build apk --flavor monolith --release`
+  works (about 9 min cold, 2 warm).
+- GitHub: `gh api` REST only. Writes to branch protection are refused.
+- `make guards` warns that protocol (`d05b4df`) and analytics (`e3836c2`) lag
+  their mains. Expected: they move only with edge's pins at an upstream sync.
 
 ## Decisions in force
 
-- Upstream is merged, never subtree'd or squashed (ADR 0001). PRs titled
-  `upstream-sync:` merge with "Create a merge commit".
-- Overlay tables go in `monolith.db`, never in edge's schema (ADR 0004).
-- Local only, personal use, no telemetry (ADR 0003, 0002).
-- applicationId `dev.monolith_v2.strap` is final once installed.
+- Upstream is merged, never subtree'd or squashed (ADR 0001).
+- Overlay tables in `monolith.db`, never edge's schema (ADR 0004).
+- Local only, personal use, no telemetry (ADR 0002, 0003).
 - Personal key committed; rotate before sharing the APK (ADR 0005).
+- applicationId `dev.monolith_v2.strap` and the key never change after install.

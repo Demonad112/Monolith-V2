@@ -8,14 +8,14 @@ Addy confirms it on the phone.
 - [x] `bootstrap.sh` run and committed
 - [x] Edge imported with full history (`sync-upstream.sh --initial`)
 - [x] Guards, analyze and smoke tests pass locally
-- [ ] PR merged with a merge commit; CI green incl. full upstream suite (merged 2026-12-11 as `65ec4d2`; CI not run yet, see STATE.md)
+- [x] PR merged with a merge commit; CI green incl. full upstream suite (`65ec4d2`; full suite green on `main` after PR #4, run 48730651096)
 - [x] ~~Release keystore and repo secrets created (Addy)~~ Replaced by the committed personal key (Phase 2a, ADR 0005)
 
 ## Phase 1. Flavour and first install (N1 minimum)
 - [x] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed (`dev.monolith_v2.strap`, 2026-12-11)
 - [x] Flavour manifest label; icon in place
 - [x] `lib/monolith/monolith.dart` + main.dart hook + test
-- [ ] CI release-signed APK artifact
+- [x] CI release-signed APK artifact (every CI run since PR #6, ADR 0005)
 - [ ] **device:** paired, overnight drain landed, Today shows sleep and HRV
 
 ## Phase 2. Trim (N2, N3, N4)
@@ -44,3 +44,11 @@ Addy confirms it on the phone.
 ## Phase 6. Keep it alive (N10)
 - [ ] Private corpus repo + replay test (skips when absent)
 - [ ] First monthly upstream sync completed via the script
+
+## Release
+- [ ] Release workflow: tag `vX.Y.Z` → GitHub Release with signed APK + `.sha256`; Obtainium doc
+- [ ] Soak pull scripts (`make soak-pull`)
+- [ ] Opt-in local crash log export
+- [ ] Branch protection on `main` (requires green CI; Addy applies, see RELEASE.md)
+- [ ] First tagged release `v1.0.0`
+- [ ] **device:** installed via Obtainium over the current build; Gates 1-5 run
