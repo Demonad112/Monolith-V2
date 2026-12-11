@@ -28,11 +28,11 @@ void main() {
           r['name'] as String,
       ];
 
-  test('creates its own file at schema v1 with both tables', () async {
+  test('creates its own file at the current schema with every table', () async {
     final m = await MonolithDb.instance;
     expect(p.basename(m.db.path), MonolithDb.fileName);
     expect(await m.db.getVersion(), MonolithDb.schemaVersion);
-    expect(await tables(m.db), ['mono_export_log', 'mono_firmware_log']);
+    expect(await tables(m.db), ['mono_export_log', 'mono_firmware_log', 'mono_kv']);
   });
 
   test('instance is shared', () async {
@@ -49,7 +49,7 @@ void main() {
     MonolithDb.debugPath = path;
     final m = await MonolithDb.instance;
     expect((await m.lastFirmware('d'))?.firmware, 'aa');
-    expect(await tables(m.db), ['mono_export_log', 'mono_firmware_log']);
+    expect(await tables(m.db), ['mono_export_log', 'mono_firmware_log', 'mono_kv']);
   });
 
   test('onOpen heals a file whose tables went missing', () async {
@@ -58,7 +58,7 @@ void main() {
         options: OpenDatabaseOptions(version: 1, onCreate: (db, v) async {}));
     await raw.close();
     final m = await MonolithDb.instance;
-    expect(await tables(m.db), ['mono_export_log', 'mono_firmware_log']);
+    expect(await tables(m.db), ['mono_export_log', 'mono_firmware_log', 'mono_kv']);
   });
 
   test('never touches edge tables', () async {
@@ -101,5 +101,13 @@ void main() {
     await m.insertExport(row('manual', '2026-12-02'));
     expect(await m.autoExportedDays(), {'2026-12-01'});
     expect((await m.exports()).length, 2);
+  });
+
+  test('mono_kv: missing is null, set replaces', () async {
+    final m = await MonolithDb.instance;
+    expect(await m.getValue('k'), isNull);
+    await m.setValue('k', 'a');
+    await m.setValue('k', 'b');
+    expect(await m.getValue('k'), 'b');
   });
 }

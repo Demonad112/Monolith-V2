@@ -97,7 +97,7 @@ class MonolithDb {
   MonolithDb._(this.db);
 
   static const String fileName = 'monolith.db';
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   final Database db;
 
@@ -135,7 +135,9 @@ class MonolithDb {
   }
 
   static Future<void> _upgrade(Database db, int oldV, int newV) async {
-    if (oldV < 1) await _createAll(db);
+    // v2 adds mono_kv. Every table is CREATE IF NOT EXISTS, so one pass
+    // covers any step.
+    if (oldV < 2) await _createAll(db);
   }
 
   static Future<void> _createAll(Database db) async {
@@ -161,6 +163,15 @@ class MonolithDb {
         sha256 TEXT NOT NULL
       )
     ''');
+    // Small overlay state (acks, once-a-day markers). Kept here, not in
+    // SharedPreferences: edge's backup guards require every prefs key to have
+    // a backup policy in edge's own tables, which the overlay must not edit.
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS mono_kv (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
   }
 
   @visibleForTesting
@@ -175,6 +186,18 @@ class MonolithDb {
     debugFactory = null;
     debugPath = null;
   }
+
+  // ── key/value ──
+
+  Future<String?> getValue(String key) async {
+    final rows = await db.query('mono_kv',
+        columns: ['value'], where: 'key = ?', whereArgs: [key], limit: 1);
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  Future<void> setValue(String key, String value) => db.insert(
+      'mono_kv', {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace);
 
   // ── firmware (N9) ──
 

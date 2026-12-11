@@ -6,19 +6,23 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openstrap_edge/monolith/db/monolith_db.dart';
 import 'package:openstrap_edge/monolith/status.dart';
 import 'package:openstrap_edge/monolith/whoop_guard.dart';
 import 'package:openstrap_edge/notify/notification_event.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support.dart';
 
 void main() {
   late List<NotificationEvent> sent;
   late bool installed;
   late bool shown;
 
+  late Directory tmp;
+
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    MonolithStatus.instance.debugReset();
+    tmp = Directory.systemTemp.createTempSync('mono_guard_');
+    useTempMonolithDb(tmp);
     sent = [];
     installed = true;
     shown = true;
@@ -29,7 +33,9 @@ void main() {
     };
   });
 
-  tearDown(() {
+  tearDown(() async {
+    await MonolithDb.debugReset();
+    tmp.deleteSync(recursive: true);
     WhoopGuard.debugReset();
     MonolithStatus.instance.debugReset();
   });

@@ -12,7 +12,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/day_label.dart';
 import '../notify/notification_center.dart';
@@ -23,7 +22,7 @@ import 'status.dart';
 class FirmwareWatch {
   FirmwareWatch._();
 
-  /// SharedPreferences key holding the firmware build the user acknowledged.
+  /// `mono_kv` key holding the firmware build the user acknowledged.
   static const String ackKey = 'monolith.firmware_ack';
 
   static Future<void> _tail = Future<void>.value();
@@ -98,8 +97,7 @@ class FirmwareWatch {
     final sameDevice =
         history.where((r) => r.deviceId == newest.deviceId).toList();
     if (sameDevice.length < 2) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getString(ackKey) == newest.firmware) return;
+    if (await db.getValue(ackKey) == newest.firmware) return;
     MonolithStatus.instance.firmwareChange = FirmwareChange(
         from: sameDevice[1].firmware, to: newest.firmware, seenAt: newest.seenAt);
   }
@@ -108,8 +106,7 @@ class FirmwareWatch {
   static Future<void> acknowledge() async {
     final change = MonolithStatus.instance.firmwareChange;
     if (change == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(ackKey, change.to);
+    await (await MonolithDb.instance).setValue(ackKey, change.to);
     MonolithStatus.instance.firmwareChange = null;
   }
 
