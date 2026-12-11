@@ -63,6 +63,15 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
+      # N10: the private capture corpus (monolith/docs/CORPUS.md). Optional: with
+      # no MONOLITH_CORPUS_TOKEN secret (or on a fork PR) the replay test skips.
+      - name: Private capture corpus (optional)
+        env:
+          CORPUS_TOKEN: ${{ secrets.MONOLITH_CORPUS_TOKEN }}
+        run: |
+          if [ -z "$CORPUS_TOKEN" ]; then echo "No MONOLITH_CORPUS_TOKEN: corpus replay skips."; exit 0; fi
+          git clone -q --depth 1 "https://x-access-token:${CORPUS_TOKEN}@github.com/Demonad112/Monolith-corpus.git" "$RUNNER_TEMP/Monolith-corpus"
+          echo "MONOLITH_CORPUS=$RUNNER_TEMP/Monolith-corpus" >> "$GITHUB_ENV"
       - name: Overlay tests
         run: |
           if [ -d test/monolith ]; then flutter test --concurrency=1 test/monolith; else echo "No overlay tests yet."; fi
@@ -144,6 +153,11 @@ jobs:
         run: |
           flutter build apk --flavor "$FLAVOR" --release --target-platform android-arm64
           ls -l build/app/outputs/flutter-apk/
+      # Overlay JVM tests (android/app/src/testMonolith), e.g. N6's Tasker
+      # mapping. Reuses the Gradle state the APK build just warmed.
+      - name: Overlay JVM tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testMonolithReleaseUnitTest --tests 'wtf.openstrap.openstrap_edge.MetricsFeedTest'
       - name: Permission and Firebase report
         run: bash monolith/scripts/apk-report.sh build/app/outputs/flutter-apk/*.apk | tee apk-report.txt
       - uses: actions/upload-artifact@v4

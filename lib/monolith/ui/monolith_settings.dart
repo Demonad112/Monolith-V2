@@ -19,6 +19,7 @@ import '../config.dart';
 import '../db/monolith_db.dart';
 import '../export/raw_exporter.dart';
 import '../firmware_watch.dart';
+import '../platform/monolith_channels.dart';
 import '../status.dart';
 import '../whoop_guard.dart';
 
@@ -26,7 +27,7 @@ import '../whoop_guard.dart';
 List<Widget> monolithSettingsRows(BuildContext c) => [
       if (MonolithConfig.active)
         SetRow(LucideIcons.shieldCheck, C.teal, 'Monolith',
-            sub: 'Background sync, raw export, firmware watch, WHOOP app guard',
+            sub: 'Background sync, raw export, firmware watch, WHOOP app guard, Tasker',
             onTap: () => goto(c, const MonolithSettings())),
     ];
 
@@ -59,11 +60,34 @@ class _MonolithSettingsState extends State<MonolithSettings> {
   List<FirmwareRow> _firmware = const [];
   bool _exporting = false;
 
+  /// N6: null until read (or when the channel fails: unknown, not off).
+  bool? _tasker;
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
     unawaited(BackgroundChecks.run());
+    unawaited(_loadTasker());
+  }
+
+  Future<void> _loadTasker() async {
+    try {
+      final on = await MonolithChannels.taskerFeedEnabled();
+      if (mounted) setState(() => _tasker = on);
+    } catch (_) {/* stays unknown */}
+  }
+
+  Future<void> _flipTasker() async {
+    final want = !(_tasker ?? false);
+    try {
+      final on = await MonolithChannels.setTaskerFeed(want);
+      if (mounted) setState(() => _tasker = on);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not change the Tasker feed: $e')));
+    }
   }
 
   Future<void> _load() async {
@@ -214,6 +238,16 @@ class _MonolithSettingsState extends State<MonolithSettings> {
                         sub: 'It can push strap firmware with no known downgrade',
                         chevron: false,
                         onTap: () => unawaited(WhoopGuard.check())),
+                  ]),
+                  settingsGroup(c, 'Tasker feed', [
+                    SetRow(LucideIcons.workflow, C.teal, 'Tasker action',
+                        sub: 'Lets Tasker run "Monolith: get metrics" for '
+                            'today\'s scores as %mono_* variables, each with a '
+                            'status. Off: Tasker can\'t see or call it',
+                        toggle: _tasker,
+                        value: _tasker == null ? '…' : '',
+                        chevron: false,
+                        onTap: _tasker == null ? null : _flipTasker),
                   ]),
                   settingsGroup(c, 'About', [
                     const SetRow(LucideIcons.info, C.n500, 'Based on OpenStrap',

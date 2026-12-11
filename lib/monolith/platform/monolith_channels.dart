@@ -58,4 +58,13 @@ class MonolithChannels {
   /// N5: UTC epoch ms of recent SYNC_COMPLETE broadcasts, oldest first.
   static Future<List<int>> drainHistoryMs() async =>
       (await channel.invokeListMethod<int>('drainHistoryMs')) ?? const [];
+
+  /// N6: whether the Tasker action is switched on (its components enabled).
+  static Future<bool> taskerFeedEnabled() async =>
+      await channel.invokeMethod<bool>('taskerFeedEnabled') ?? false;
+
+  /// N6: switches the Tasker action on or off; returns the state now in force.
+  static Future<bool> setTaskerFeed(bool enabled) async =>
+      await channel.invokeMethod<bool>('setTaskerFeed', {'enabled': enabled}) ??
+      false;
 }

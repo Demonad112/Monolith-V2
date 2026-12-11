@@ -26,19 +26,15 @@ going. Device gates are checklists in the PR, not stopping points: merge with
 "Create a merge commit" once CI is green and move to the next phase. Addy runs
 device checklists when they can; a failure comes back as a fix PR.
 
-## Next prompt (Phase 5)
+## Next prompt (monthly upstream sync)
 
-Phase 4 is on `main`; STATE.md lists what exists. Gate 4 (7-night soak,
-`monolith/docs/SOAK_LOG.md`) is Addy's.
+Phases 0 to 6 are on `main`; STATE.md lists what exists. Device gates 1 to 6
+are Addy's (checklists in the phase PRs, KWGT.md, CORPUS.md, SOAK_LOG.md).
 
-> Do Phase 5 (Tasker/KWGT feed, N6) from PLAN.md. Read CLAUDE.md, STATE.md,
-> AGENTS.md §3 and PLAN.md "Phase 5". Check the current Tasker Plugin Library
-> version on Maven Central before adding it in `monolith.gradle` (a new Gradle
-> dependency is flavour-only; a new Dart package needs an ADR). Values come from
-> edge's widget snapshot read in Kotlin; absent is an empty value plus a reason,
-> never 0. `%mono_last_sync` can read `drain_history_ms` / `last_sync_complete_ms`
-> from the `monolith` prefs (Phase 4). Opt-in, returns values only to its caller,
-> no implicit broadcast. JVM tests in android/app/src/testMonolith/ (wire the
-> source set in monolith.gradle), `monolith/docs/KWGT.md`. Then make guards
-> analyze test-overlay, draft PR, CI green, tick STATUS.md, update STATE.md and
-> this file, Gate 5 checklist in the PR, merge with a merge commit.
+> Do the monthly upstream sync (PLAN.md Phase 6). `make sync-dry` first to see
+> what's coming from OpenStrap/edge. Then sync the fork
+> (`gh api -X POST repos/Demonad112/Edge/merge-upstream -f branch=main`),
+> `make sync`, resolve any conflict by keeping edge's change and re-applying our
+> hook with its marker, `make guards analyze test-overlay`, open a PR titled
+> `upstream-sync: edge <sha>` so CI runs the full suite, note any kAlgoVersion
+> move, and merge with "Create a merge commit". Update STATE.md and this file.

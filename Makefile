@@ -4,7 +4,7 @@ FLAVOR ?= monolith
 APP_ID ?= dev.monolith_v2.strap
 APK_DIR := build/app/outputs/flutter-apk
 
-.PHONY: get guards analyze test test-overlay apk apk-debug install report sync logs
+.PHONY: get guards analyze test test-overlay apk apk-debug install report sync sync-dry logs
 
 get:
 	flutter pub get
@@ -40,6 +40,10 @@ report:
 
 sync:
 	bash monolith/scripts/sync-upstream.sh
+
+# Preview the next sync straight from OpenStrap/edge, before syncing the fork.
+sync-dry:
+	bash monolith/scripts/sync-upstream.sh --dry-run --url https://github.com/OpenStrap/edge.git
 
 logs:
 	adb logcat | grep -iE "flutter|edge|monolith"
