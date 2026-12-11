@@ -1,0 +1,5 @@
+# Written by monolith/scripts/sync-upstream.sh. Do not edit by hand.
+# The upstream (edge) commit last merged into this repo; check-hooks.sh diffs against it.
+sha=06a0335faa0ba8d42cf8e38f4af2fc2b18a0dcaa
+url=https://github.com/Demonad112/Edge.git
+merged_at=2026-12-11T04:30:15Z

@@ -1,0 +1,46 @@
+# Monolith status
+
+Tick boxes in the same PR as the work. A **device** gate is ticked only after
+Addy confirms it on the phone.
+
+## Phase 0. Bootstrap
+- [x] Toolchain works in the session (or noted as blocked; CI used instead)
+- [x] `bootstrap.sh` run and committed
+- [x] Edge imported with full history (`sync-upstream.sh --initial`)
+- [x] Guards, analyze and smoke tests pass locally
+- [ ] PR merged with a merge commit; CI green incl. full upstream suite
+- [ ] Release keystore and repo secrets created (Addy)
+
+## Phase 1. Flavour and first install (N1 minimum)
+- [ ] `monolith.gradle` + build.gradle.kts hook; applicationId confirmed
+- [ ] Flavour manifest label; icon in place
+- [ ] `lib/monolith/monolith.dart` + main.dart hook + test
+- [ ] CI release-signed APK artifact
+- [ ] **device:** paired, overnight drain landed, Today shows sleep and HRV
+
+## Phase 2. Trim (N2, N3, N4)
+- [ ] N2 4.0-only pairing list + test
+- [ ] N3 no Firebase (`monolith/features/no-firebase`), 0 firebase classes
+- [ ] N4 permission trim, `monolith/expected-permissions.txt`
+- [ ] **device:** pairing shows only WHOOP 4.0; overnight drain OK
+
+## Phase 3. Data safety (N7, N8, N9)
+- [ ] `monolith.db` + settings screen + banners + platform channel
+- [ ] N9 firmware log and alert (gen4 HELLO hook)
+- [ ] N8 WHOOP app guard
+- [ ] N7 raw export, manual and automatic, manifest + hashes
+- [ ] **device:** DuckDB row counts match; next-day auto export present
+
+## Phase 4. Background on One UI (N5)
+- [ ] Battery/bucket/association checks + deep links
+- [ ] Last-drain warning (reusing edge's detectors where they exist)
+- [ ] **device:** 7-night soak logged, no gap over 6 h
+
+## Phase 5. Tasker/KWGT (N6)
+- [ ] Opt-in Tasker plugin + JVM tests
+- [ ] `monolith/docs/KWGT.md`
+- [ ] **device:** widget updates after sync; absent shows "—", never 0
+
+## Phase 6. Keep it alive (N10)
+- [ ] Private corpus repo + replay test (skips when absent)
+- [ ] First monthly upstream sync completed via the script
