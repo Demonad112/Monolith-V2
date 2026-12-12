@@ -8,8 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../l10n/app_localizations.dart';
+import '../monolith/monolith.dart' show isMonolith; // MONOLITH-HOOK(P6): app lock branding
 import '../ui2/theme.dart';
 import 'prefs.dart';
+
+String appLockPromptReason(BuildContext context) {
+  final reason =
+      AppLocalizations.of(context)?.appLockReason ?? 'Unlock OpenStrap';
+  return isMonolith ? reason.replaceFirst('OpenStrap', 'Monolith') : reason;
+}
 
 const Duration kAppLockGrace = Duration(minutes: 1);
 
@@ -348,8 +355,7 @@ class _LockScreen extends StatefulWidget {
 }
 
 class _LockScreenState extends State<_LockScreen> {
-  void _unlock() => AppLock.instance.unlock(
-      AppLocalizations.of(context)?.appLockReason ?? 'Unlock OpenStrap');
+  void _unlock() => AppLock.instance.unlock(appLockPromptReason(context));
 
   @override
   void initState() {

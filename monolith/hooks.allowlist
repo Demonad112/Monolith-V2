@@ -20,8 +20,10 @@ lib/firebase_options.dart              # N3: deleted (edge's F-Droid recipe does
 lib/ui2/pairing/add_device_flow.dart   # N2: scan list goes through visibleBands()
 lib/ui2/pairing/pair_band_view.dart    # N2: first-run band list goes through visibleBands()
 lib/ui2/pairing/device_picker.dart     # N2: notify-sensor category list goes through visibleBands()
-lib/ui2/profile/settings.dart          # N4: "Buzz on app notifications" row hidden (listener service removed); P3: Monolith settings row in Data
+lib/ui2/profile/settings.dart          # N4: "Buzz on app notifications" row hidden (listener service removed); P3: Monolith settings row in Data; P6: localized credential prompt
 lib/ui2/profile/connected_apps.dart    # N4: Calendar row and BYOK AI coach row hidden
 lib/ui2/screens/home_screen.dart       # N4: BYOK coach chip on Today hidden; P3: MonolithBanners on Today
 lib/ble/ble_engine.dart                # N9: gen4 HELLO calls MonolithHooks.onGen4Hello (fire-and-forget), plus its import
 android/app/src/main/kotlin/wtf/openstrap/openstrap_edge/EdgeApplication.kt  # P3: registers MonolithChannels on edge's shared engine
+lib/state/app_lock.dart                 # P6: localized Monolith credential prompt
+lib/ui2/profile/voice_cues_screen.dart   # P6: clarify that the switch controls playback

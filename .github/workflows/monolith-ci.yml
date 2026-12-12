@@ -159,6 +159,7 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon :app:testMonolithReleaseUnitTest --tests 'wtf.openstrap.openstrap_edge.MetricsFeedTest'
       - name: Permission and Firebase report
+        shell: bash
         run: bash monolith/scripts/apk-report.sh build/app/outputs/flutter-apk/*.apk | tee apk-report.txt
       - uses: actions/upload-artifact@v4
         with:
