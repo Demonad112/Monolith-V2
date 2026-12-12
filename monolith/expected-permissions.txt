@@ -2,7 +2,8 @@
 # N4: the exact permission set of the Monolith APK (aapt2 dump permissions).
 # monolith/scripts/apk-report.sh fails CI on any difference. Change this file
 # only on purpose, in the same PR as the manifest or dependency change, with a reason.
-# Generated 2026-12-11 from a monolith release build of edge 06a0335.
+# Baseline from edge 06a0335. App lock added USE_BIOMETRIC and
+# USE_FINGERPRINT via local_auth_android in the dc70723 sync.
 android.permission.ACCESS_COARSE_LOCATION
 android.permission.ACCESS_FINE_LOCATION
 android.permission.ACCESS_NETWORK_STATE
@@ -24,6 +25,8 @@ android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND
 android.permission.REQUEST_COMPANION_USE_DATA_IN_BACKGROUND
 android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE
+android.permission.USE_BIOMETRIC
+android.permission.USE_FINGERPRINT
 android.permission.VIBRATE
 android.permission.WAKE_LOCK
 android.permission.health.READ_ACTIVE_CALORIES_BURNED

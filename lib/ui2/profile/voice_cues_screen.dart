@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../monolith/monolith.dart' show isMonolith; // MONOLITH-HOOK(P6): playback label
 import '../../voice/voice_catalog.dart';
 import '../../voice/voice_cues.dart';
 import '../../voice/voice_models.dart';
@@ -180,6 +181,8 @@ class _VoiceCuesScreenState extends State<VoiceCuesScreen> {
     final l = AppLocalizations.of(c);
     final p = P.of(c);
     final lang = widget.appLang ?? Localizations.localeOf(c).languageCode;
+    final playbackLabel =
+        l?.voiceCuesRowSub ?? 'Spoken rest and finish prompts in workouts';
     return AnimatedBuilder(
       animation: _store,
       builder: (c, _) => detailScaffold(
@@ -189,9 +192,8 @@ class _VoiceCuesScreenState extends State<VoiceCuesScreen> {
           Surface(
             pad: const EdgeInsets.symmetric(horizontal: S.x4),
             child: SetRow(LucideIcons.volume2, C.blue,
-                l?.voiceCuesSwitchTitle ?? 'Voice cues',
-                sub: l?.voiceCuesRowSub ??
-                    'Spoken rest and finish prompts in workouts',
+                isMonolith ? playbackLabel : l?.voiceCuesSwitchTitle ?? 'Voice cues',
+                sub: isMonolith ? null : playbackLabel,
                 toggle: _store.enabled,
                 chevron: false,
                 onTap: () => _store.setEnabled(!_store.enabled)),

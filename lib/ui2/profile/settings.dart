@@ -231,7 +231,8 @@ class _MoreSettingsState extends State<MoreSettings>
     if (lock.enabled) {
       if (!await lock.disable()) msg = l?.settingsAppLockSaveFailed;
     } else {
-      switch (await lock.enable(l?.appLockReason ?? 'Unlock OpenStrap')) {
+      // MONOLITH-HOOK(P6): use the same credential prompt as the lock screen.
+      switch (await lock.enable(appLockPromptReason(c))) {
         case AppLockChange.unsupported:
           msg = l?.settingsAppLockUnavailable ??
               'Set a screen lock on this phone first.';
