@@ -203,6 +203,9 @@ const _notComponents = {
   'LiveRouteMap',
   // settings dialog, pumped by test/hr_alert_dialog_test.dart
   'HrAlertDialog',
+  // Compare two days: a pushed screen that loads two stored days through the
+  // repository, so a gallery case would need a database.
+  'CompareDays',
   // shell and routing
   'AppShell', 'Domain', 'GalleryScreen',
   // WHOOP MG ECG routes: the Heart Screener entry reads the database and
@@ -213,8 +216,13 @@ const _notComponents = {
   // phase by phase.
   'EcgEntryCard', 'EcgHomeScreen', 'EcgCaptureScreen', 'EcgDetailScreen',
   'EcgWristSheet',
+  // Focus timer: a screen wired to AppState's timer and the band, reached from Wellness.
+  'FocusTimerScreen',
   // stopwatch screen: a full screen, pumped by test/stopwatch_format_test.dart
   'StopwatchScreen',
+  // Trends custom chart: a full screen that reads the database; its math is
+  // covered by test/custom_chart_math_test.dart
+  'CustomChartScreen',
   // Voice cues settings: a Scaffold route that fetches the voice list and
   // downloads packs; pumped by test/voice/voice_cues_screen_test.dart.
   'VoiceCuesScreen',

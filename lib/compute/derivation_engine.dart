@@ -2487,17 +2487,29 @@ extension RecoveryStateWire on RecoveryState {
 /// window has not settled ([overnightSettled]) is provisional; settled is
 /// final. No window at all and not settled is null: nothing says the user is
 /// asleep (an unworn night reads the same until noon), so no state is claimed.
+///
+/// [drainedEmptyAtSec] is when a connected drain last found the band holding
+/// nothing past this row's edge ([LocalDb.drainedEmptyAtFor]). A strap that
+/// went quiet at wake never moves the edge again, but a drain that comes back
+/// empty [kWakeConfirmMarginSec] after the wake proves there was nothing more
+/// to come, so it confirms the wake exactly as the edge would have. It only
+/// confirms: settling (and so the readiness pin) still waits on
+/// [overnightSettled], unchanged.
 RecoveryState? recoveryStateOf({
   required int? wakeSec,
   required int dataEdgeSec,
   int? nowSec,
+  int? drainedEmptyAtSec,
 }) {
   if (overnightSettled(
       sleepOffsetSec: wakeSec, dataEdgeSec: dataEdgeSec, nowSec: nowSec)) {
     return RecoveryState.finalReady;
   }
   if (wakeSec == null) return null;
-  return dataEdgeSec >= wakeSec + kWakeConfirmMarginSec
+  final confirmEdge = drainedEmptyAtSec != null && drainedEmptyAtSec > dataEdgeSec
+      ? drainedEmptyAtSec
+      : dataEdgeSec;
+  return confirmEdge >= wakeSec + kWakeConfirmMarginSec
       ? RecoveryState.provisional
       : RecoveryState.nightInProgress;
 }
@@ -10126,9 +10138,11 @@ class DerivationEngine {
     /// and strain abstains.
     List<double> quietHrrHistory = const [],
   }) {
+    final motion = _motionMinutes(daySub);
     final wake = _buildWakeDayFeatures(
       daySub,
       profile,
+      motion: motion,
       sleepOnsetSec: sleepOnsetSec,
       sleepOffsetSec: sleepOffsetSec,
       tonightSleepOnsetSec: tonightSleepOnsetSec,
@@ -10200,6 +10214,7 @@ class DerivationEngine {
       bundle,
       scalars,
       daySub,
+      motion,
       profile,
       liveStepsReal,
       liveStepsFromStrap,
@@ -10746,6 +10761,7 @@ class DerivationEngine {
     Map<String, dynamic> bundle,
     Map<String, dynamic>? scMap,
     Substrate daySub,
+    List<ana.MotionMinute> motion,
     Profile profile,
     int liveStepsReal,
     int liveStepsFromStrap,
@@ -10790,7 +10806,6 @@ class DerivationEngine {
       );
 
       if (daySub.length < 60) return;
-      final motion = _motionMinutes(daySub);
       if (motion.isEmpty) return;
 
       // This day's own contribution to the personal floor, persisted to
@@ -10878,6 +10893,7 @@ class DerivationEngine {
   static Map<String, dynamic> _buildWakeDayFeatures(
     Substrate daySub,
     Profile profile, {
+    required List<ana.MotionMinute> motion,
     required int sleepOnsetSec,
     required int sleepOffsetSec,
     required int dayStartSec,
@@ -10909,7 +10925,6 @@ class DerivationEngine {
     final wakeCadence = stepSpans.isEmpty
         ? null
         : cadenceSpmForMinutes(wakeSeries.keys, stepSpans);
-    final motion = _motionMinutes(daySub);
     final dayHrValid = <double>[
       for (final h in daySub.hr)
         if (h > 0) h.toDouble(),

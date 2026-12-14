@@ -26,15 +26,30 @@ going. Device gates are checklists in the PR, not stopping points: merge with
 "Create a merge commit" once CI is green and move to the next phase. Addy runs
 device checklists when they can; a failure comes back as a fix PR.
 
-## Next prompt (monthly upstream sync)
+## Last session (2026-12-14)
+
+- PR #18: APK permission check now really fails CI (pipefail); the missing
+  USE_BIOMETRIC/USE_FINGERPRINT from app lock are pinned; release creates and
+  verifies its tag after the APK checks; app-lock prompt says Monolith.
+- `upstream-sync: edge e579b80` (0.14.0+86, 86 commits, kAlgoVersion
+  unchanged, clean). Details in STATE.md.
+- Open leftovers: PR #17 (Codex, superseded by #18) and PR #12 (stale docs
+  draft) can be closed. Voice cues label tweak from #17 was not taken (edge
+  UX; offer it to Demonad112/Edge if Addy wants it).
+
+## Next prompt
 
 Phases 0 to 6 are on `main`; STATE.md lists what exists. Device gates 1 to 6
 are Addy's (checklists in the phase PRs, KWGT.md, CORPUS.md, SOAK_LOG.md).
 
-> Do the monthly upstream sync (PLAN.md Phase 6). `make sync-dry` first to see
-> what's coming from OpenStrap/edge. Then sync the fork
-> (`gh api -X POST repos/Demonad112/Edge/merge-upstream -f branch=main`),
-> `make sync`, resolve any conflict by keeping edge's change and re-applying our
-> hook with its marker, `make guards analyze test-overlay`, open a PR titled
-> `upstream-sync: edge <sha>` so CI runs the full suite, note any kAlgoVersion
-> move, and merge with "Create a merge commit". Update STATE.md and this file.
+> First: any fix PRs or failed device-gate notes from Addy? Handle those
+> first (check open issues/PRs on Demonad112/Monolith-V2). Then, if it's been
+> about a month since 2026-12-14, do the monthly upstream sync (PLAN.md
+> Phase 6): `make sync-dry`, then `bash monolith/scripts/sync-upstream.sh
+> --no-branch --url https://github.com/OpenStrap/edge.git` on the session
+> branch (the proxy refuses `merge-upstream` on the fork), resolve conflicts
+> by keeping edge's change and re-applying our hook with its marker,
+> `make guards analyze test-overlay` (+ `TZ=America/Edmonton`), run edge's
+> full suite locally (`flutter test --concurrency=$(nproc)`, ~20-30 min), open
+> `upstream-sync: edge <sha>`, note any kAlgoVersion move, merge with "Create
+> a merge commit". Update STATE.md, STATUS.md and this file.
