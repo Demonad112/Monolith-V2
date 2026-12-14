@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/db.dart';
 import 'package:intl/intl.dart';
@@ -28,14 +29,17 @@ import 'package:intl/intl.dart';
 import '../../data/day_label.dart';
 import '../../data/journal_fields.dart';
 import '../../data/med_store.dart';
+import '../../l10n/decimal_text.dart' show displayFixed;
 import '../../l10n/app_localizations.dart';
 import '../../models/metric.dart' show whyFromNote;
+import '../../notify/habit_reminders.dart';
 import '../../state/app_state.dart';
 import '../../state/vitals_only.dart';
 import '../../state/prefs.dart';
 import '../../stress/breath_phases.dart';
 import '../ui2.dart';
 import 'calm_breathing.dart';
+import 'focus_timer.dart';
 import 'driver_breakdown.dart';
 import 'cycle_screen.dart';
 import 'home_screen.dart'
@@ -47,6 +51,7 @@ import 'home_screen.dart'
         staleReasonOf,
         syncOf,
         weekdayShortName;
+import '../profile/profile.dart' show OnOffSwitch;
 import 'journal_compose.dart';
 import 'start_card.dart';
 import 'metric_detail.dart' show detailScaffold;
@@ -88,6 +93,7 @@ class WellnessScreen extends StatefulWidget {
   /// display labels are localized in `build`.
   static const tabs = ['Mind', 'Recovery', 'Habits', 'Medication', 'Cycle'];
 
+  static const int habitsTab = 2;
   static const int medsTab = 3;
 
   @override
@@ -152,6 +158,9 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
   List<JournalFieldSpec> _habits = const [];
   List<JournalFieldSpec> _fields = const [];
   Map<String, Map<String, JournalMetricValue>> _habitHistory = const {};
+
+  /// Habit key -> the minute of day its reminder is set for.
+  Map<String, int> _habitReminders = const {};
   List<Map<String, dynamic>> _breathing = const [];
   List<MedDef> _meds = const [];
   List<MedSlot> _slots = const [];
@@ -198,9 +207,14 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
   /// and the check-in are armed ahead of time and never look at the dose or
   /// the day when they fire — so a dose ticked at 07:56 still buzzed at 08:00
   /// until the next resume re-armed them.
-  Future<void> _wrote() async {
+  Future<void> _wrote({bool remind = false}) async {
     if (!mounted) return;
-    unawaited(context.read<AppState>().refreshAiReminders());
+    final app = context.read<AppState>();
+    // A time saved with "Remind me" on is the user asking to be reminded:
+    // the master switch follows it, or the choice would do nothing.
+    unawaited(remind
+        ? app.enableMedicationReminders()
+        : app.refreshAiReminders());
     await _load();
   }
 
@@ -286,12 +300,29 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
         _loading = false;
         _failed = false;
       });
+      // Not part of the read above: a preference, and a slow one must not hold
+      // the tab's data back.
+      unawaited(_loadHabitReminders());
     } catch (_) {
       if (stillNewest(#wellness, t)) {
         setState(() => (_loading = false, _failed = true));
       }
     }
   }
+
+  // Outside the data-loading gate too: a running timer must stay reachable
+  // (and stoppable) when an unrelated read fails.
+  Widget _focusCard(BuildContext c, AppLocalizations? l) => ActionCard(
+        l?.focusTimerTitle ?? 'Focus timer',
+        l?.focusTimerMeta ??
+            'Buzzes your band and sends a notification at about the end time. Android may delay it in battery saving.',
+        l?.focusTimerStart ?? 'Start',
+        LucideIcons.timer,
+        C.teal,
+        onTap: () => Navigator.of(c).push(
+          MaterialPageRoute<void>(builder: (_) => const FocusTimerScreen()),
+        ),
+      );
 
   Widget _loadFailed(AppLocalizations? l) => StatusCard(
         l?.wellnessLoadFailedTitle ?? 'This could not be read',
@@ -387,9 +418,10 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
           const SizedBox(height: S.x5),
           if (_loading)
             const Center(child: CircularProgressIndicator())
-          else if (_failed)
-            _loadFailed(l)
-          else ...[
+          else if (_failed) ...[
+            _loadFailed(l),
+            if (tab == 0) ...[const SizedBox(height: S.x4), _focusCard(c, l)],
+          ] else ...[
             // Mind is the only tab here with something to START. The other
             // four are logs and reviews, and a "begin" card over a medication
             // list would be an invitation to nothing.
@@ -549,6 +581,8 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
           );
         }),
         const SizedBox(height: S.x4),
+        _focusCard(c, l),
+        const SizedBox(height: S.x4),
         ActionCard(
           l?.wellnessWriteTheDayDown ?? 'Write the day down',
           // Named from the field specs the journal actually holds. The old
@@ -659,6 +693,8 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
         }
       });
       await _wrote();
+    } on Object catch (_) {
+      _saveFailed();
     } finally {
       if (mounted) setState(() => _writingField = false);
     }
@@ -838,11 +874,35 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          h.label,
-                          style: F.body.copyWith(
-                            color: p.ink,
-                            fontWeight: FontWeight.w600,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              h.label,
+                              style: F.body.copyWith(
+                                color: p.ink,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (_habitReminders[h.key] case final m?)
+                              Text(
+                                formatMinuteOfDay(m),
+                                style: F.cap.copyWith(color: p.ink3),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Pressable(
+                        semanticLabel: l?.wellnessRemindMe ?? 'Remind me',
+                        onTap: () => _editHabitReminder(c, h),
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: S.x3),
+                          child: Icon(
+                            LucideIcons.bellRing,
+                            size: 18,
+                            color: _habitReminders.containsKey(h.key)
+                                ? p.on(C.domMind)
+                                : p.ink3,
                           ),
                         ),
                       ),
@@ -929,6 +989,33 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
         ),
       ],
     );
+  }
+
+  Future<void> _loadHabitReminders() async {
+    final raw = (await SharedPreferences.getInstance())
+        .getString(kHabitRemindersKey);
+    if (!mounted) return;
+    setState(() => _habitReminders = parseHabitReminders(raw));
+  }
+
+  Future<void> _editHabitReminder(BuildContext c, JournalFieldSpec h) async {
+    final current = _habitReminders[h.key];
+    final picked = await pickHabitReminder(c,
+        minuteOfDay: current ?? 21 * 60, on: current != null);
+    if (picked == null || !mounted) return;
+    try {
+      await context
+          .read<AppState>()
+          .setHabitReminder(h.key, picked.on ? picked.minuteOfDay : null);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e'.replaceFirst('Exception: ', ''))),
+        );
+      }
+      return;
+    }
+    await _load();
   }
 
   /// Remove the habit, keep its history.
@@ -1127,16 +1214,27 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     );
   }
 
+  void _saveFailed() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context)?.wellnessCouldNotSave ??
+            'Could not save. Try again.')));
+  }
+
   Future<void> _markDose(MedSlot s) async {
-    final db = await LocalDb.instance;
-    await MedDb.mark(
-      db,
-      medKey: s.def.key,
-      date: s.date,
-      slotMin: s.slotMin,
-      taken: s.state != DoseState.taken,
-    );
-    await _wrote();
+    try {
+      final db = await LocalDb.instance;
+      await MedDb.mark(
+        db,
+        medKey: s.def.key,
+        date: s.date,
+        slotMin: s.slotMin,
+        taken: s.state != DoseState.taken,
+      );
+      await _wrote();
+    } on Object catch (_) {
+      _saveFailed();
+    }
   }
 
   /// A dose deliberately NOT taken.
@@ -1169,8 +1267,9 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
       context: c,
       backgroundColor: p.card,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1217,7 +1316,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
             ),
             const SizedBox(height: S.x4),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -1238,6 +1337,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
       c,
       minuteOfDay: s.slotMin,
       days: _daysFor(s),
+      remind: s.remind,
     );
     if (picked == null || !mounted) return;
     // Only THIS slot is rewritten. A medication with a morning and an evening
@@ -1261,7 +1361,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
           note: s.def.note,
           active: s.def.active,
           createdAt: s.def.createdAt,
-          schedule: [...rest, MedSchedule(picked.minuteOfDay, picked.days)],
+          schedule: [...rest, picked],
         ),
       );
       // Another slot already at the picked minute owns the doses there; merging
@@ -1275,7 +1375,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
         );
       }
     });
-    await _wrote();
+    await _wrote(remind: picked.remind);
   }
 
   /// Remove the medication, keep the doses.
@@ -1320,9 +1420,9 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     await MedDb.addScheduledTime(
       await LocalDb.instance,
       name,
-      MedSchedule(picked.minuteOfDay, picked.days),
+      picked,
     );
-    await _wrote();
+    await _wrote(remind: picked.remind);
   }
 
   Future<String?> _askName(BuildContext c, String title, String hint) {
@@ -1497,9 +1597,11 @@ Future<MedSchedule?> pickMedSchedule(
   BuildContext c, {
   int minuteOfDay = 8 * 60,
   List<int> days = const [1, 2, 3, 4, 5, 6, 7],
+  bool remind = true,
 }) async {
   var minute = minuteOfDay;
   var picked = days.toSet();
+  var remindMe = remind;
   final p = P.of(c);
   final l = AppLocalizations.of(c);
   return showModalBottomSheet<MedSchedule>(
@@ -1509,7 +1611,7 @@ Future<MedSchedule?> pickMedSchedule(
     isScrollControlled: true,
     builder: (sheet) => SafeArea(
       child: StatefulBuilder(
-        builder: (sheet, setSheet) => Padding(
+        builder: (sheet, setSheet) => SingleChildScrollView(child: Padding(
           padding: const EdgeInsets.fromLTRB(S.x5, 0, S.x5, S.x5),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1563,7 +1665,9 @@ Future<MedSchedule?> pickMedSchedule(
                 runSpacing: S.x2,
                 children: [
                   for (var d = 1; d <= 7; d++)
-                    Pressable(
+                    Semantics(
+                      selected: picked.contains(d),
+                      child: Pressable(
                       semanticLabel: weekdayShortName(d, l),
                       onTap: () => setSheet(() {
                         picked.contains(d) ? picked.remove(d) : picked.add(d);
@@ -1594,7 +1698,7 @@ Future<MedSchedule?> pickMedSchedule(
                           ),
                         ),
                       ),
-                    ),
+                    )),
                 ],
               ),
               const SizedBox(height: S.x3),
@@ -1608,18 +1712,52 @@ Future<MedSchedule?> pickMedSchedule(
                 style: F.cap.copyWith(color: p.ink3),
               ),
               const SizedBox(height: S.x4),
+              Pressable(
+                semanticLabel: l?.wellnessRemindMe ?? 'Remind me',
+                onTap: () => setSheet(() => remindMe = !remindMe),
+                child: Container(
+                  padding: const EdgeInsets.all(S.x4),
+                  decoration: BoxDecoration(color: p.card2, borderRadius: R.rMd),
+                  child: Row(
+                    children: [
+                      Icon(LucideIcons.bellRing, size: 17, color: p.ink3),
+                      const SizedBox(width: S.x3),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l?.wellnessRemindMe ?? 'Remind me',
+                              style: F.body.copyWith(color: p.ink),
+                            ),
+                            Text(
+                              l?.wellnessRemindMeSub ??
+                                  'A notification, and a buzz on the band when it is connected.',
+                              style: F.cap.copyWith(color: p.ink3),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: S.x3),
+                      OnOffSwitch(on: remindMe),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: S.x4),
               BigButton(
                 l?.actionSave ?? 'Save',
                 color: C.domMind,
                 onTap: picked.isEmpty
                     ? null
                     : () => Navigator.of(sheet).pop(
-                        MedSchedule(minute, picked.toList()..sort()),
+                        MedSchedule(minute, picked.toList()..sort(),
+                            remind: remindMe),
                       ),
               ),
             ],
           ),
-        ),
+        )),
       ),
     ),
   );
@@ -1809,7 +1947,13 @@ class _HabitStrip extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$have', style: F.n24.copyWith(color: p.ink)),
+        Text.rich(TextSpan(
+          text: '$have',
+          style: F.n24.copyWith(color: p.ink),
+          children: [
+            TextSpan(text: ' / $n', style: F.cap.copyWith(color: p.ink3)),
+          ],
+        )),
         const SizedBox(height: S.x2),
         Row(
           children: [
@@ -1823,8 +1967,8 @@ class _HabitStrip extends StatelessWidget {
                     color: color,
                     // Reuses the header tick's own strings rather than adding
                     // new ones; the day label names which date a tap writes.
-                    semanticLabel: '${days[i].date}. '
-                        '${days[i].done ? (l?.actionDone ?? 'Done') : (l?.wellnessMarkDone ?? 'Mark done')}',
+                    semanticLabel: DateFormat.MMMEd(l?.localeName)
+                        .format(DateTime.parse(days[i].date)),
                     onTap: () => onToggle(days[i].date, days[i].done),
                   ),
                 ),
@@ -1875,7 +2019,10 @@ class _HabitCell extends StatelessWidget {
       height: 44,
       child: Center(child: bar),
     );
-    return Pressable(semanticLabel: semanticLabel, onTap: onTap, child: cell);
+    return Semantics(
+      checked: done,
+      child: Pressable(semanticLabel: semanticLabel, onTap: onTap, child: cell),
+    );
   }
 }
 
@@ -1911,6 +2058,7 @@ class JournalFindings extends StatefulWidget {
 class _JournalFindingsState extends State<JournalFindings> {
   List<Map<String, dynamic>> _rows = const [];
   Map<String, dynamic> _weekday = const {};
+  bool _failed = false;
   bool _loading = true;
   // Bumped per [_load]: a mode flip mid-load starts a second one, and only
   // the newest may commit (the older weekday test ran on the other series).
@@ -1958,6 +2106,7 @@ class _JournalFindingsState extends State<JournalFindings> {
       if (mounted) setState(() => _loading = false);
       return;
     }
+    if (_failed) setState(() => _failed = false);
     try {
       final j = await repo.getJournalInsights(range: '90d');
       // Vitals only: the weekday test runs on HRV, not on recovery.
@@ -1973,7 +2122,9 @@ class _JournalFindingsState extends State<JournalFindings> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted && gen == _loadGen) setState(() => _loading = false);
+      if (mounted && gen == _loadGen) {
+        setState(() => (_loading = false, _failed = true));
+      }
     }
   }
 
@@ -1987,7 +2138,22 @@ class _JournalFindingsState extends State<JournalFindings> {
         Center(child: CircularProgressIndicator()),
       ]);
     }
-    final p = P.of(c);
+    if (_failed) {
+      return detailScaffold(c, title, [
+        StatusCard(
+          l?.wellnessLoadFailedTitle ?? 'This could not be read',
+          l?.wellnessLoadFailedBody ??
+              'Reading your stored data failed. Nothing was deleted, this is '
+                  'a read that went wrong, not missing data.',
+          fix: l?.homeTryAgain ?? 'Try again',
+          icon: LucideIcons.databaseZap,
+          onFix: () {
+            setState(() => (_loading = true, _failed = false));
+            _load();
+          },
+        ),
+      ]);
+    }
     // Vitals only: a finding against a score (recovery) goes; the ones
     // against HRV, resting HR and sleep efficiency stay in its place.
     final rows = [
@@ -2036,7 +2202,7 @@ class _JournalFindingsState extends State<JournalFindings> {
           l?.wellnessLinkNeverCause ??
               'A link on your own days — never a cause. The days you do a '
                   'thing are days you were already that kind of day.',
-          style: F.over.copyWith(color: p.ink3, height: 1.5),
+          style: F.over.copyWith(color: P.of(c).ink3, height: 1.5),
         ),
       ],
       // A recovery result is never shown in Vitals only, even for the
@@ -2139,18 +2305,18 @@ class _JournalFindingsState extends State<JournalFindings> {
       final against = l?.wellnessAgainstDaysYouDidNot(n) ??
           'Against the $n days you did not';
       return '$against'
-          '${d == null ? '' : ' · d ${d.abs().toStringAsFixed(1)}'}. $when';
+          '${d == null ? '' : ' · d ${displayFixed(d.abs(), 1)}'}. $when';
     }
     final lo = (r['rho_low'] as num?)?.toDouble();
     final hi = (r['rho_high'] as num?)?.toDouble();
     final rho = (r['rho'] as num?)?.toDouble();
     final ci = (lo == null || hi == null)
         ? ''
-        : ' (${l?.wellnessRangeTo(lo.toStringAsFixed(2), hi.toStringAsFixed(2)) ?? '${lo.toStringAsFixed(2)} to ${hi.toStringAsFixed(2)}'})';
+        : ' (${l?.wellnessRangeTo(displayFixed(lo, 2), displayFixed(hi, 2)) ?? '${displayFixed(lo, 2)} to ${displayFixed(hi, 2)}'})';
     final base = rho == null
         ? ''
-        : (l?.wellnessRankCorrelation(rho.toStringAsFixed(2), ci) ??
-            'Rank correlation ${rho.toStringAsFixed(2)}$ci. ');
+        : (l?.wellnessRankCorrelation(displayFixed(rho, 2), ci) ??
+            'Rank correlation ${displayFixed(rho, 2)}$ci. ');
     // MT-06's own ceiling, said where the finding is: `at_min` is the LAST
     // occurrence, so timing cannot tell two coffees from five, and a late
     // stressful day produces both the late coffee and the bad night.
@@ -2176,7 +2342,7 @@ class _JournalFindingsState extends State<JournalFindings> {
   }
 
   String _amount(double v, String unit) {
-    final n = v >= 10 ? v.round().toString() : v.toStringAsFixed(1);
+    final n = v >= 10 ? v.round().toString() : displayFixed(v, 1);
     return unit.isEmpty ? n : '$n $unit';
   }
 
@@ -2265,3 +2431,113 @@ const _kWeekdayNames = [
 ];
 
 String _weekdayName(int weekday) => _kWeekdayNames[(weekday - 1).clamp(0, 6)];
+
+/// A habit's reminder: the time, and whether it is on. Saving with it off
+/// takes the reminder away.
+Future<({bool on, int minuteOfDay})?> pickHabitReminder(
+  BuildContext c, {
+  int minuteOfDay = 21 * 60,
+  bool on = true,
+}) {
+  var minute = minuteOfDay;
+  var remindMe = true;
+  final p = P.of(c);
+  final l = AppLocalizations.of(c);
+  return showModalBottomSheet<({bool on, int minuteOfDay})>(
+    context: c,
+    backgroundColor: p.card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) => SafeArea(
+      child: StatefulBuilder(
+        builder: (sheet, setSheet) => SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(S.x5, 0, S.x5, S.x5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l?.wellnessRemindMe ?? 'Remind me',
+                  style: F.head.copyWith(color: p.ink),
+                ),
+                const SizedBox(height: S.x1),
+                Text(
+                  l?.wellnessRemindMeSub ??
+                      'A notification, and a buzz on the band when it is connected.',
+                  style: F.cap.copyWith(color: p.ink3),
+                ),
+                const SizedBox(height: S.x4),
+                Pressable(
+                  semanticLabel: l?.wellnessChangeTheTime ?? 'Change the time',
+                  onTap: () async {
+                    final at = await showTimePicker(
+                      context: sheet,
+                      initialTime: TimeOfDay(
+                        hour: (minute ~/ 60) % 24,
+                        minute: minute % 60,
+                      ),
+                    );
+                    if (at != null) {
+                      setSheet(() => minute = at.hour * 60 + at.minute);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(S.x4),
+                    decoration:
+                        BoxDecoration(color: p.card2, borderRadius: R.rMd),
+                    child: Row(
+                      children: [
+                        Icon(LucideIcons.clock, size: 17, color: p.ink3),
+                        const SizedBox(width: S.x3),
+                        Expanded(
+                          child: Text(
+                            formatMinuteOfDay(minute),
+                            style: F.n17.copyWith(color: p.ink),
+                          ),
+                        ),
+                        Icon(LucideIcons.chevronRight, size: 16, color: p.ink3),
+                      ],
+                    ),
+                  ),
+                ),
+                if (on) ...[
+                  const SizedBox(height: S.x3),
+                  Pressable(
+                    semanticLabel: l?.wellnessRemindMe ?? 'Remind me',
+                    onTap: () => setSheet(() => remindMe = !remindMe),
+                    child: Container(
+                      padding: const EdgeInsets.all(S.x4),
+                      decoration:
+                          BoxDecoration(color: p.card2, borderRadius: R.rMd),
+                      child: Row(
+                        children: [
+                          Icon(LucideIcons.bellRing, size: 17, color: p.ink3),
+                          const SizedBox(width: S.x3),
+                          Expanded(
+                            child: Text(
+                              l?.wellnessRemindMe ?? 'Remind me',
+                              style: F.body.copyWith(color: p.ink),
+                            ),
+                          ),
+                          OnOffSwitch(on: remindMe),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: S.x4),
+                BigButton(
+                  l?.actionSave ?? 'Save',
+                  color: C.domMind,
+                  onTap: () => Navigator.of(sheet)
+                      .pop((on: remindMe, minuteOfDay: minute)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
