@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-11 (Phases 3 and 4 merged via PRs #8 and #9; Phase 5 Tasker/KWGT in PR #10; Gates 3 to 5 device checklists pending with Addy). Tick-box progress lives in
+Last updated 2026-12-14 (PR #18 review follow-ups; second upstream sync to edge `e579b80`, 0.14.0+86; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -166,7 +166,20 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   backup policy tables. Overlay state moved to `monolith.db` v2 `mono_kv`
   (`getValue`/`setValue`); the overlay keeps no SharedPreferences keys.
 
-## Review follow-ups (supersedes Codex PR #17)
+## Second upstream sync (`upstream-sync: edge e579b80`)
+
+- OpenStrap/edge `dc70723` -> `e579b80` (v0.14.0+86), 86 commits: one-time
+  alarms and medication/habit reminders (notification budget under Android's
+  64), compare days, custom two-metric chart, focus timer that buzzes the
+  band, gen5 BLE arm/registration fixes, drained-empty marker in strap clock,
+  many UI/l10n review fixes. kAlgoVersion unchanged; protocol and analytics
+  pins unchanged; no new packages, `pubspec.lock` unchanged.
+- Clean merge apart from README (ours wins by script). 22 upstream files
+  touched, all allowlisted; no hook needed re-applying.
+- Checked: guards, analyze, overlay tests (UTC and America/Edmonton), edge's
+  full suite locally and in CI's `upstream-suite`.
+
+## Review follow-ups (PR #18, supersedes Codex PR #17)
 
 - CI and release ran `apk-report.sh ... | tee` under GitHub's default
   `bash -e` (no pipefail), so a permission diff printed `::error::` and the
@@ -223,7 +236,8 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 
 ## Next, in order
 
-1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md).
+1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md), mid-January 2027.
+   Close PR #17 (superseded by #18) and PR #12 (stale docs draft) if still open.
 2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
    soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
    `main`'s CI artifact.
