@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../l10n/app_localizations.dart';
+import '../monolith/config.dart' show monolithBrand; // MONOLITH-HOOK(P6): app-lock prompt says Monolith
 import '../ui2/theme.dart';
 import 'prefs.dart';
 
@@ -348,8 +349,8 @@ class _LockScreen extends StatefulWidget {
 }
 
 class _LockScreenState extends State<_LockScreen> {
-  void _unlock() => AppLock.instance.unlock(
-      AppLocalizations.of(context)?.appLockReason ?? 'Unlock OpenStrap');
+  void _unlock() => AppLock.instance.unlock(monolithBrand( // MONOLITH-HOOK(P6): branded prompt
+      AppLocalizations.of(context)?.appLockReason ?? 'Unlock OpenStrap'));
 
   @override
   void initState() {

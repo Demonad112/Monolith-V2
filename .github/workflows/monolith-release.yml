@@ -45,8 +45,9 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Which tag and commit
+      - name: Tag, version and CI preflight
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -57,12 +58,10 @@ jobs:
           else
             tag="$GITHUB_REF_NAME"
           fi
+          sha=$(git rev-parse HEAD)
+          bash monolith/scripts/release-preflight.sh "$tag" "$sha"
           echo "TAG=$tag" >> "$GITHUB_ENV"
-          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-      - name: Tag, version and CI preflight
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash monolith/scripts/release-preflight.sh "$TAG" "$SHA"
+          echo "SHA=$sha" >> "$GITHUB_ENV"
       - name: Guards
         run: |
           bash monolith/scripts/check-hooks.sh
@@ -90,6 +89,7 @@ jobs:
           echo "VERSION_NAME=$name" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
       - name: Verify package, version and signer
+        shell: bash
         run: |
           bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           apk="dist/$APK_NAME"
@@ -120,8 +120,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          ref="refs/tags/$TAG"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            # Create only. Stop if another run or tag push already claimed it.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="$ref" -f sha="$SHA" --silent
+          fi
+          refs=$(git ls-remote --exit-code origin "$ref" "${ref}^{}")
+          tagged_sha=$(awk -v ref="$ref" '
+            $2 == ref { direct = $1 }
+            $2 == ref "^{}" { peeled = $1 }
+            END { print peeled ? peeled : direct }
+          ' <<< "$refs")
+          if [ "$tagged_sha" != "$SHA" ]; then
+            echo "::error::$TAG points to $tagged_sha, but the APK was built from $SHA"
+            exit 1
+          fi
           pre=""
           case "$TAG" in *-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Monolith $VERSION_NAME" --notes-file notes.md --generate-notes $pre \
             "dist/$APK_NAME" "dist/$APK_NAME.sha256"

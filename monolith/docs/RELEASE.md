@@ -30,7 +30,8 @@ Manual path, no Obtainium: open the release page on the phone, download the
 1. Merge the work to `main`; CI on `main` must go green.
 2. Start the release, either way:
    - **One tap:** Actions > monolith-release > Run workflow, version `1.0.0`.
-     It builds `main`'s HEAD and creates the tag itself. Claude Code cloud
+     It builds `main`'s HEAD and creates the tag after APK verification. If
+     the tag appears during the build, the workflow stops. Claude Code cloud
      sessions can't push tags (the GitHub proxy refuses them), so a thread
      asks Addy to tap this.
    - **From a terminal:**
@@ -45,7 +46,8 @@ Manual path, no Obtainium: open the release page on the phone, download the
    - builds with `--build-name=<tag without v>` and pubspec's build number as
      versionCode, checks applicationId, versionName and the signer, runs the
      permission/Firebase report;
-   - publishes `monolith-<version>-arm64.apk` + `.sha256` with notes that list
+   - verifies the remote tag points to the built commit, then
+     publishes `monolith-<version>-arm64.apk` + `.sha256` with notes that list
      both hashes and the signing cert.
 
 pubspec.yaml is not edited for a release (only `apply-no-firebase.sh` edits it).

@@ -166,6 +166,23 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   backup policy tables. Overlay state moved to `monolith.db` v2 `mono_kv`
   (`getValue`/`setValue`); the overlay keeps no SharedPreferences keys.
 
+## Review follow-ups (supersedes Codex PR #17)
+
+- CI and release ran `apk-report.sh ... | tee` under GitHub's default
+  `bash -e` (no pipefail), so a permission diff printed `::error::` and the
+  job still passed. `main` had been missing `USE_BIOMETRIC`/`USE_FINGERPRINT`
+  (local_auth, app lock) since the dc70723 sync. Steps now run with
+  `shell: bash` (pipefail) and the permission list is updated.
+- Release: preflight runs in the first step; on Run workflow the tag is
+  created via the refs API only after the APK is verified (fails if it
+  already exists), then the remote tag is checked against the built SHA and
+  `gh release create --verify-tag` publishes.
+- App lock prompt: `monolithBrand()` in `config.dart` swaps "OpenStrap" for
+  "Monolith" in the credential prompt (lock screen and enable), all locales;
+  hooks in `app_lock.dart` and `settings.dart`.
+- Not taken from #17: the Voice cues label swap. It's an edge UX change, not
+  a Monolith need, so it belongs upstream if anywhere.
+
 ## Diagnostics (local crash log, branch `claude/project-thread-ydcdpn`)
 
 - `lib/monolith/diag/crash_log.dart` wraps `FlutterError.onError` and

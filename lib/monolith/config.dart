@@ -52,3 +52,9 @@ class MonolithConfig {
 List<BandEntry> visibleBands(List<BandEntry> all) => MonolithConfig.active
     ? List<BandEntry>.unmodifiable(all.where((e) => e.id == kWhoopGen4.id))
     : all;
+
+/// Edge's user-facing name swapped for Monolith's in strings the OS shows on
+/// edge's behalf (the app-lock credential prompt). Every locale names
+/// "OpenStrap" verbatim, so one replace covers them. Edge builds: unchanged.
+String monolithBrand(String s) =>
+    MonolithConfig.active ? s.replaceAll('OpenStrap', 'Monolith') : s;

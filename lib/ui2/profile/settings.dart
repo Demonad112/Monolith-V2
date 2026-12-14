@@ -62,7 +62,7 @@ import 'report_issue.dart';
 import 'wearable_numbers.dart' show WearableDisplay, wearableSettingsGroup;
 import '../activity/tiles.dart'
     show liveMapOn, setLiveMapOn, setWorkoutMapOn, workoutMapOn;
-import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config
+import '../../monolith/config.dart'; // MONOLITH-HOOK(N4): Monolith show/hide config; P6 monolithBrand
 import '../../monolith/ui/monolith_settings.dart'; // MONOLITH-HOOK(P3): Monolith settings row
 
 /// Unwind the profile stack back to the gate.
@@ -231,7 +231,7 @@ class _MoreSettingsState extends State<MoreSettings>
     if (lock.enabled) {
       if (!await lock.disable()) msg = l?.settingsAppLockSaveFailed;
     } else {
-      switch (await lock.enable(l?.appLockReason ?? 'Unlock OpenStrap')) {
+      switch (await lock.enable(monolithBrand(l?.appLockReason ?? 'Unlock OpenStrap'))) { // MONOLITH-HOOK(P6): branded prompt
         case AppLockChange.unsupported:
           msg = l?.settingsAppLockUnavailable ??
               'Set a screen lock on this phone first.';
