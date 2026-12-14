@@ -26,3 +26,5 @@ lib/ui2/screens/home_screen.dart       # N4: BYOK coach chip on Today hidden; P3
 lib/ble/ble_engine.dart                # N9: gen4 HELLO calls MonolithHooks.onGen4Hello (fire-and-forget), plus its import
 android/app/src/main/kotlin/wtf/openstrap/openstrap_edge/EdgeApplication.kt  # P3: registers MonolithChannels on edge's shared engine
 lib/state/app_lock.dart                 # P6: app-lock credential prompt says Monolith (monolithBrand)
+lib/ui2/profile/alarm.dart              # P6: one-time alarms group hidden (reminders014)
+lib/ui2/screens/wellness_screen.dart    # P6: habit bell, per-dose Remind me and its auto-enable hidden (reminders014)

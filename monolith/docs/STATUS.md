@@ -34,7 +34,7 @@ Addy confirms it on the phone.
 ## Phase 4. Background on One UI (N5)
 - [x] Battery/bucket/association checks + deep links (`lib/monolith/background/`, `MonolithBackground.kt`)
 - [x] Last-drain warning (6 h, on top of edge's 12 h/48 h `StalenessTier`), longest gap in 24 h, `SOAK_LOG.md`
-- [ ] **device:** 7-night soak logged, no gap over 6 h
+- [ ] **device:** 7-night soak logged, no gap over 6 h (edge 0.14 reminders/one-time alarms hidden until then)
 
 ## Phase 5. Tasker/KWGT (N6)
 - [x] Opt-in Tasker plugin + JVM tests
