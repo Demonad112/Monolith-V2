@@ -179,6 +179,20 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 - Checked: guards, analyze, overlay tests (UTC and America/Edmonton), edge's
   full suite locally and in CI's `upstream-suite`.
 
+## Reminders held back (reminders014)
+
+- Addy, 2026-12-14: hold edge 0.14's new reminder/alarm features until the
+  7-night soak passes. `MonolithFeature.reminders014` hides the one-time
+  alarms group (`alarm.dart`), the per-habit reminder bell and the per-dose
+  "Remind me" switch (`wellness_screen.dart`), and stops saving a dose from
+  turning the master Medication reminders switch on. Pre-existing switches
+  (Settings > Medication reminders, weekly alarms) are untouched; dose
+  schedules still store `remind: true`, so the master switch keeps its old
+  meaning. Test: `test/monolith/reminders_hidden_test.dart`.
+- To release them after the soak: drop `reminders014` from the enum (and its
+  hooks + allowlist lines), or keep the hooks and exclude it from
+  `hiddenFeatures`.
+
 ## Review follow-ups (PR #18, supersedes Codex PR #17)
 
 - CI and release ran `apk-report.sh ... | tee` under GitHub's default
@@ -237,6 +251,7 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 ## Next, in order
 
 1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md), mid-January 2027.
+   After Gate 4 passes: unhide `reminders014` (see above).
    Close PR #17 (superseded by #18) and PR #12 (stale docs draft) if still open.
 2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
    soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from

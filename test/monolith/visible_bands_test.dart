@@ -50,13 +50,14 @@ void main() {
       }
     });
 
-    test('monolith hides calendar, the notification relay and the BYOK coach',
+    test('monolith hides calendar, the relay, the BYOK coach and 0.14 reminders',
         () {
       MonolithConfig.debugFlavorOverride = true;
       expect(MonolithConfig.hiddenFeatures, {
         MonolithFeature.calendar,
         MonolithFeature.notificationRelay,
         MonolithFeature.byokCoach,
+        MonolithFeature.reminders014,
       });
     });
   });
