@@ -84,3 +84,17 @@ EOF
 
 If a job in `monolith-ci.yml` is renamed, update the required checks in the
 same PR or every later PR will wait forever on the old name.
+
+## Phone setup from scratch (no local clone kept)
+
+Installs the latest release over USB (fetches adb if missing), refuses if the
+official WHOOP app is present, grants runtime permissions, whitelists Monolith
+from Doze and background limits, then deletes everything it downloaded.
+
+Windows (PowerShell):
+
+    git clone --depth 1 https://github.com/Demonad112/Monolith-V2 $env:TEMP\mono; & $env:TEMP\mono\monolith\scripts\phone-setup.ps1; Remove-Item -Recurse -Force $env:TEMP\mono
+
+macOS/Linux:
+
+    d=$(mktemp -d) && git clone --depth 1 https://github.com/Demonad112/Monolith-V2 "$d" && bash "$d/monolith/scripts/phone-setup.sh"; rm -rf "$d"
