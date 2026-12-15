@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-14 (PR #18 review follow-ups; second upstream sync to edge `e579b80`, 0.14.0+86; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
+Last updated 2026-12-15 (PR #20 merged: 0.14 reminders held back until the soak; PRs #12 and #17 closed; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -251,8 +251,8 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 ## Next, in order
 
 1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md), mid-January 2027.
-   After Gate 4 passes: unhide `reminders014` (see above).
-   Close PR #17 (superseded by #18) and PR #12 (stale docs draft) if still open.
+   On 2026-12-15 OpenStrap/edge was 1 commit past `e579b80` (`415e32b`), so no
+   early sync. After Gate 4 passes: unhide `reminders014` (see above), own PR.
 2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
    soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
    `main`'s CI artifact.

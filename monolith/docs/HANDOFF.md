@@ -36,9 +36,15 @@ device checklists when they can; a failure comes back as a fix PR.
 - PR #19 merged (sync). Then edge 0.14's one-time alarms, habit reminders
   and per-dose "Remind me" were hidden in the flavour until the soak passes
   (`MonolithFeature.reminders014`, STATE.md).
-- Open leftovers: PR #17 (Codex, superseded by #18) and PR #12 (stale docs
-  draft) can be closed. Voice cues label tweak from #17 was not taken (edge
-  UX; offer it to Demonad112/Edge if Addy wants it).
+- Voice cues label tweak from #17 was not taken (edge UX; offer it to
+  Demonad112/Edge if Addy wants it).
+
+## 2026-12-15
+
+- PR #20 (reminders014) merged; PRs #12 and #17 closed. Upstream was 1
+  commit ahead, so the sync waits for mid-January. STATUS Phase 0/1 CI boxes
+  ticked (verified earlier, see STATE.md). Nothing else is open for Claude
+  Code: the remaining boxes are device gates and Addy's corpus setup.
 
 ## Next prompt
 
