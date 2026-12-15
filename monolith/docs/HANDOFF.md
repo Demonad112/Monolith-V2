@@ -41,7 +41,8 @@ device checklists when they can; a failure comes back as a fix PR.
 
 ## 2026-12-15
 
-- PR #20 (reminders014) merged; PRs #12 and #17 closed. Upstream was 1
+- PR #20 (reminders014) merged, then reverted in PR #21 at Addy's call (gates
+  skipped). PRs #12 and #17 closed. Upstream was 1
   commit ahead, so the sync waits for mid-January. STATUS Phase 0/1 CI boxes
   ticked (verified earlier, see STATE.md). Nothing else is open for Claude
   Code: the remaining boxes are device gates and Addy's corpus setup.
@@ -52,8 +53,7 @@ Phases 0 to 6 are on `main`; STATE.md lists what exists. Device gates 1 to 6
 are Addy's (checklists in the phase PRs, KWGT.md, CORPUS.md, SOAK_LOG.md).
 
 > First: any fix PRs or failed device-gate notes from Addy? Handle those
-> first (check open issues/PRs on Demonad112/Monolith-V2). If Addy reports
-> Gate 4 (7-night soak) passed, unhide `reminders014` in its own PR. Then, if it's been
+> first (check open issues/PRs on Demonad112/Monolith-V2). Then, if it's been
 > about a month since 2026-12-14, do the monthly upstream sync (PLAN.md
 > Phase 6): `make sync-dry`, then `bash monolith/scripts/sync-upstream.sh
 > --no-branch --url https://github.com/OpenStrap/edge.git` on the session

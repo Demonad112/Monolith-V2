@@ -26,13 +26,6 @@ enum MonolithFeature {
   /// The bring-your-own-key AI coach: it sends data to a provider you
   /// configure (SPEC open question 5, default hidden).
   byokCoach,
-
-  /// Held back until the 7-night soak passes (Addy, 2026-12-14): edge 0.14's
-  /// one-time alarms, per-habit reminders and the per-dose "Remind me"
-  /// switch (which also turns the master Medication reminders switch on).
-  /// They schedule notifications and band buzzes in the background. The
-  /// pre-existing Settings switches (Medication reminders, alarms) stay.
-  reminders014,
 }
 
 class MonolithConfig {
