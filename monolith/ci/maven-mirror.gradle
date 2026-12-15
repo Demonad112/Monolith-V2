@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Maven Central answers GitHub runners (and cloud sessions) with 429. Serve it
+// from Google's GCS mirror first; Google's own groups still come from google().
+// Installed into ~/.gradle/init.d by the monolith workflows.
+def m = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def first = { repos, keepPortal ->
+    if (keepPortal && repos.isEmpty()) repos.gradlePluginPortal()
+    def r = repos.maven {
+        url m
+        name 'gcsMirror'
+        content {
+            excludeGroupByRegex 'com\\.android.*'
+            excludeGroupByRegex 'androidx.*'
+            excludeGroupByRegex 'com\\.google\\.android.*'
+            excludeGroupByRegex 'com\\.google\\.firebase.*'
+        }
+    }
+    repos.remove(r)
+    repos.add(0, r)
+}
+settingsEvaluated { s ->
+    first(s.pluginManagement.repositories, true)
+    first(s.dependencyResolutionManagement.repositories, false)
+}
+allprojects { buildscript { first(repositories, false) } }

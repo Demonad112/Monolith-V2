@@ -55,7 +55,6 @@ import '../profile/profile.dart' show OnOffSwitch;
 import 'journal_compose.dart';
 import 'start_card.dart';
 import 'metric_detail.dart' show detailScaffold;
-import '../../monolith/config.dart'; // MONOLITH-HOOK(P6): reminders014 hidden in the flavour
 
 class WellnessScreen extends StatefulWidget {
   /// Only the sleep plan (need, debt, bedtime, what charged and drained you),
@@ -213,7 +212,7 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
     final app = context.read<AppState>();
     // A time saved with "Remind me" on is the user asking to be reminded:
     // the master switch follows it, or the choice would do nothing.
-    unawaited(remind && !MonolithConfig.hides(MonolithFeature.reminders014) // MONOLITH-HOOK(P6): saving a dose never turns reminders on
+    unawaited(remind
         ? app.enableMedicationReminders()
         : app.refreshAiReminders());
     await _load();
@@ -893,7 +892,6 @@ class _WellnessScreenState extends State<WellnessScreen> with RevisionReload {
                           ],
                         ),
                       ),
-                      if (!MonolithConfig.hides(MonolithFeature.reminders014)) // MONOLITH-HOOK(P6): habit reminder bell hidden
                       Pressable(
                         semanticLabel: l?.wellnessRemindMe ?? 'Remind me',
                         onTap: () => _editHabitReminder(c, h),
@@ -1714,7 +1712,6 @@ Future<MedSchedule?> pickMedSchedule(
                 style: F.cap.copyWith(color: p.ink3),
               ),
               const SizedBox(height: S.x4),
-              if (!MonolithConfig.hides(MonolithFeature.reminders014)) // MONOLITH-HOOK(P6): per-dose Remind me hidden
               Pressable(
                 semanticLabel: l?.wellnessRemindMe ?? 'Remind me',
                 onTap: () => setSheet(() => remindMe = !remindMe),

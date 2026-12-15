@@ -36,9 +36,16 @@ device checklists when they can; a failure comes back as a fix PR.
 - PR #19 merged (sync). Then edge 0.14's one-time alarms, habit reminders
   and per-dose "Remind me" were hidden in the flavour until the soak passes
   (`MonolithFeature.reminders014`, STATE.md).
-- Open leftovers: PR #17 (Codex, superseded by #18) and PR #12 (stale docs
-  draft) can be closed. Voice cues label tweak from #17 was not taken (edge
-  UX; offer it to Demonad112/Edge if Addy wants it).
+- Voice cues label tweak from #17 was not taken (edge UX; offer it to
+  Demonad112/Edge if Addy wants it).
+
+## 2026-12-15
+
+- PR #20 (reminders014) merged, then reverted in PR #21 at Addy's call (gates
+  skipped). PRs #12 and #17 closed. Upstream was 1
+  commit ahead, so the sync waits for mid-January. STATUS Phase 0/1 CI boxes
+  ticked (verified earlier, see STATE.md). Nothing else is open for Claude
+  Code: the remaining boxes are device gates and Addy's corpus setup.
 
 ## Next prompt
 
@@ -46,8 +53,7 @@ Phases 0 to 6 are on `main`; STATE.md lists what exists. Device gates 1 to 6
 are Addy's (checklists in the phase PRs, KWGT.md, CORPUS.md, SOAK_LOG.md).
 
 > First: any fix PRs or failed device-gate notes from Addy? Handle those
-> first (check open issues/PRs on Demonad112/Monolith-V2). If Addy reports
-> Gate 4 (7-night soak) passed, unhide `reminders014` in its own PR. Then, if it's been
+> first (check open issues/PRs on Demonad112/Monolith-V2). Then, if it's been
 > about a month since 2026-12-14, do the monthly upstream sync (PLAN.md
 > Phase 6): `make sync-dry`, then `bash monolith/scripts/sync-upstream.sh
 > --no-branch --url https://github.com/OpenStrap/edge.git` on the session

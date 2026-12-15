@@ -39,7 +39,6 @@ import '../screens/home_screen.dart' show go, weekdayShortName;
 import '../screens/metric_detail.dart' show detailLinkRow;
 import '../ui2.dart';
 import 'profile.dart' show SetRow, settingsGroup;
-import '../../monolith/config.dart'; // MONOLITH-HOOK(P6): reminders014 hidden in the flavour
 
 /// What we actually know about the armed alarm.
 enum AlarmArmState {
@@ -381,7 +380,6 @@ class AlarmScreenView extends StatelessWidget {
                       ],
                     ],
                   ]),
-                  if (!MonolithConfig.hides(MonolithFeature.reminders014)) ...[ // MONOLITH-HOOK(P6): one-time alarms held back
                   const SizedBox(height: S.x3),
                   settingsGroup(c, l?.alarmOnceGroup ?? 'One-time alarms', [
                     for (final once in onceAlarms)
@@ -394,7 +392,6 @@ class AlarmScreenView extends StatelessWidget {
                         l?.alarmOnceAdd ?? 'Add a one-time alarm',
                         chevron: false, onTap: () => _addOnce(c)),
                   ]),
-                  ], // MONOLITH-HOOK(P6): end of one-time alarms
                   if (anyDayEnabled) ...[
                     const SizedBox(height: S.x3),
                     SetRow(LucideIcons.bellRing, C.orange,

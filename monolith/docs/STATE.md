@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-14 (PR #18 review follow-ups; second upstream sync to edge `e579b80`, 0.14.0+86; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
+Last updated 2026-12-15 (PR #20 merged: 0.14 reminders held back until the soak; PRs #12 and #17 closed; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -179,19 +179,12 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 - Checked: guards, analyze, overlay tests (UTC and America/Edmonton), edge's
   full suite locally and in CI's `upstream-suite`.
 
-## Reminders held back (reminders014)
+## Reminders released (2026-12-15)
 
-- Addy, 2026-12-14: hold edge 0.14's new reminder/alarm features until the
-  7-night soak passes. `MonolithFeature.reminders014` hides the one-time
-  alarms group (`alarm.dart`), the per-habit reminder bell and the per-dose
-  "Remind me" switch (`wellness_screen.dart`), and stops saving a dose from
-  turning the master Medication reminders switch on. Pre-existing switches
-  (Settings > Medication reminders, weekly alarms) are untouched; dose
-  schedules still store `remind: true`, so the master switch keeps its old
-  meaning. Test: `test/monolith/reminders_hidden_test.dart`.
-- To release them after the soak: drop `reminders014` from the enum (and its
-  hooks + allowlist lines), or keep the hooks and exclude it from
-  `hiddenFeatures`.
+- PR #20 hid edge 0.14's one-time alarms, habit reminders and per-dose
+  "Remind me" until the soak. Addy chose to skip the device gates and release
+  them, so PR #21 reverts #20's code (enum value, 4 hook lines, allowlist,
+  test). Edge's behaviour is back as shipped upstream.
 
 ## Review follow-ups (PR #18, supersedes Codex PR #17)
 
@@ -251,8 +244,8 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 ## Next, in order
 
 1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md), mid-January 2027.
-   After Gate 4 passes: unhide `reminders014` (see above).
-   Close PR #17 (superseded by #18) and PR #12 (stale docs draft) if still open.
+   On 2026-12-15 OpenStrap/edge was 1 commit past `e579b80` (`415e32b`), so no
+   early sync.
 2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
    soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
    `main`'s CI artifact.
