@@ -93,7 +93,7 @@ from Doze and background limits, then deletes everything it downloaded.
 
 Windows (PowerShell):
 
-    git clone --depth 1 https://github.com/Demonad112/Monolith-V2 $env:TEMP\mono; & $env:TEMP\mono\monolith\scripts\phone-setup.ps1; Remove-Item -Recurse -Force $env:TEMP\mono
+    git clone --depth 1 https://github.com/Demonad112/Monolith-V2 $env:TEMP\mono; powershell -ExecutionPolicy Bypass -File $env:TEMP\mono\monolith\scripts\phone-setup.ps1; Remove-Item -Recurse -Force $env:TEMP\mono
 
 macOS/Linux:
 
