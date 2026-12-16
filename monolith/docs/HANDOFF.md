@@ -52,6 +52,8 @@ device checklists when they can; a failure comes back as a fix PR.
 - Addy's real noop backup imported clean through edge's importer in a local
   test (STATE.md "noop backup import checked"). Docs-only PR. Upstream still
   at `415e32b` (1 commit past `e579b80`), so no sync yet.
+- Later run, same day: no open issues/PRs or device-gate notes from Addy;
+  OpenStrap/edge still `415e32b`. Nothing to do.
 
 ## Next prompt
 

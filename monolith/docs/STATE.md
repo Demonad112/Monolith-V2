@@ -264,7 +264,7 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
 ## Next, in order
 
 1. **Claude Code:** next monthly upstream sync (prompt in HANDOFF.md), mid-January 2027.
-   On 2026-12-15 OpenStrap/edge was 1 commit past `e579b80` (`415e32b`), so no
+   Last checked 2026-12-16: OpenStrap/edge 1 commit past `e579b80` (`415e32b`), so no
    early sync.
 2. **Addy, device:** Gates 1 and 2 (Phase 2 PR), Gate 3 (PR #8), Gate 4 (7-night
    soak, `SOAK_LOG.md`), Gate 5 (`KWGT.md`), with the signed release APK from
