@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Where Monolith stands
 
-Last updated 2026-12-15 (PR #20 merged: 0.14 reminders held back until the soak; PRs #12 and #17 closed; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
+Last updated 2026-12-16 (real noop backup import checked in the cloud; reminders released in PR #21; device Gates 1 to 6 pending with Addy). Tick-box progress lives in
 `STATUS.md`; this file says what's true right now and what comes next.
 
 ## On main
@@ -185,6 +185,26 @@ second pass under `TZ=America/Edmonton`). Gate 3 device checklist is in PR #8.
   "Remind me" until the soak. Addy chose to skip the device gates and release
   them, so PR #21 reverts #20's code (enum value, 4 hook lines, allowlist,
   test). Edge's behaviour is back as shipped upstream.
+
+## noop backup import checked (2026-12-16)
+
+- Addy's real `.noopbak` (Android noop, about 6 months, 84 MB zip / 357 MB
+  SQLite) run through edge's own `NoopImporter.importFile` in a local,
+  uncommitted test under `TZ=America/Edmonton`. The file was kept in the
+  session scratchpad and deleted with it; nothing from it is in the repo.
+- Result: every local day that holds HR samples was derived (no gaps), no
+  corrupt tables, no late or stranded rows, about 3.5 min on the cloud box.
+- The Android schema differs from the iOS one edge's comments describe:
+  `spo2Sample` (red/ir) and `respSample` are populated, `stepSample` is empty
+  (so 0 banked steps, nothing estimated). Edge probes every table, so it reads
+  fine; no overlay or fork change is needed.
+- Readiness stays "—" on the imported days: edge needs 4 nights of
+  ln-RMSSD baseline (and 14 for the composite) and the backup is sparse. That
+  is edge refusing to fabricate, as it should; it fills in once Monolith has
+  drained enough nights itself.
+- edge derives its own sleep, RHR and RMSSD from the raw channels and ignores
+  noop's `dailyMetric`, so numbers differ from what noop showed. Expected.
+- Device check (STATUS Phase 6): import the same file on the phone.
 
 ## Review follow-ups (PR #18, supersedes Codex PR #17)
 

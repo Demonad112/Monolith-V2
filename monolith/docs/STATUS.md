@@ -45,4 +45,6 @@ Addy confirms it on the phone.
 - [x] Replay test (skips when absent) + `--dry-run` sync + CI corpus step
 - [ ] **Addy:** private `Monolith-corpus` repo, `MONOLITH_CORPUS_TOKEN`, first capture (CORPUS.md)
 - [x] First monthly upstream sync completed via the script (PR #15)
+- [x] Edge's `.noopbak` import checked on a real Android noop backup (cloud, 2026-12-16)
+- [ ] **device:** import the same `.noopbak` on the phone (Settings > Import); days and scores match the cloud run
 - [ ] **device:** overnight drain and morning scores with App lock on; prompt says "Unlock Monolith"
