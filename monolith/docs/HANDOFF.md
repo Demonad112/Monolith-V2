@@ -47,6 +47,12 @@ device checklists when they can; a failure comes back as a fix PR.
   ticked (verified earlier, see STATE.md). Nothing else is open for Claude
   Code: the remaining boxes are device gates and Addy's corpus setup.
 
+## 2026-12-16
+
+- Addy's real noop backup imported clean through edge's importer in a local
+  test (STATE.md "noop backup import checked"). Docs-only PR. Upstream still
+  at `415e32b` (1 commit past `e579b80`), so no sync yet.
+
 ## Next prompt
 
 Phases 0 to 6 are on `main`; STATE.md lists what exists. Device gates 1 to 6
